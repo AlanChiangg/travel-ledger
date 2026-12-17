@@ -34,10 +34,17 @@ function doPost(e) {
     }
     if (k !== code) return out_({ ok: false, err: 'code' });
     var who = clip_(req.who, 20) || '？', owner = owner_(props);
+    if (req.op === 'rename') {
+      var bad = rename_(req, who, owner, props);
+      if (bad) return out_({ ok: false, err: bad });
+      if (who === clip_(req.from, 20)) who = clip_(req.to, 20);
+      owner = owner_(props);
+    }
     if (req.meta) saveMeta_(req.meta, who, props, owner);
     if (Array.isArray(req.ops) && req.ops.length) applyOps_(req.ops.slice(0, 500), who);
     var st = state_(props);
     st.owner = owner;
+    st.rn = parse_(props.getProperty('RENAMES')) || {};
     st.taken = taken_(props, who, clip_(req.dev, 40), st.meta);
     st.ok = true;
     return out_(st);
@@ -85,6 +92,40 @@ function taken_(props, who, dev, meta) {
   }
   if (ch) props.setProperty('SEEN', JSON.stringify(seen));
   return Object.keys(seen).filter(function (n) { return !dev || seen[n].indexOf(dev) < 0; });
+}
+
+/* 改名字：自己可以改自己的，建立帳本的人可以改任何人的。帳目裡的誰付、分給誰、已給、新增者都跟著改 */
+function rename_(req, who, owner, props) {
+  var from = clip_(req.from, 20), to = clip_(req.to, 20);
+  if (!from || !to || from === to) return 'bad';
+  if (who !== from && who !== owner) return 'perm';
+  var m = readMeta_(props), names = (m.members || []).map(function (p) { return p.n; });
+  if (names.indexOf(from) < 0) return 'none';
+  if (names.indexOf(to) >= 0) return 'dup';
+  m.members.forEach(function (p) { if (p.n === from) p.n = to; });
+  m.u = Date.now();
+  props.setProperty('META', JSON.stringify(m));
+  writeMetaSheet_(m, who === from ? to : who);
+  var sh = sheet_(E_SHEET), data = rows_(E_SHEET);
+  var rk = function (o) { if (o && o[from] != null) { o[to] = o[from]; delete o[from]; } };
+  data.forEach(function (r, i) {
+    var x = parse_(r[15]); if (!x) return;
+    var before = JSON.stringify(x);
+    ['by', 'cb', 'ub'].forEach(function (k) { if (x[k] === from) x[k] = to; });
+    if (x.sp) { if (Array.isArray(x.sp.w)) x.sp.w = x.sp.w.map(function (n) { return n === from ? to : n; }); rk(x.sp.a); }
+    rk(x.pd);
+    if (JSON.stringify(x) !== before) { var row = toRow_(x); sh.getRange(i + 2, 1, 1, row.length).setValues([row]); }
+  });
+  var seen = parse_(props.getProperty('SEEN'));
+  if (seen && seen[from]) { seen[to] = seen[from]; delete seen[from]; props.setProperty('SEEN', JSON.stringify(seen)); }
+  if (owner === from) props.setProperty('OWNER', to);
+  /* 記下改名，同一個人的其他手機下次同步時跟著換成新名字 */
+  var rn = parse_(props.getProperty('RENAMES')) || {};
+  Object.keys(rn).forEach(function (k) { if (rn[k] === from) rn[k] = to; });
+  rn[from] = to; delete rn[to];
+  props.setProperty('RENAMES', JSON.stringify(rn));
+  log_(who === from ? to : who, '改名字', from + ' → ' + to, '');
+  return '';
 }
 
 function readMeta_(props) {
@@ -165,7 +206,13 @@ function applyOps_(ops, who) {
     var x = clean_(raw);
     if (!x) return;
     var i = idx[x.id], old = i == null ? null : parse_(data[i][15]);
-    if (old && !(x.u > (+old.u || 0))) return; /* 別人改得比較新，保留別人的 */
+    /* 「誰已經給了」只有新增這筆的人能改（舊資料沒記錄就看先付的人）。
+       別人修改這筆時保留試算表裡的已給；新增的人標記已給時，就算別人剛改過其他欄位，也只把已給併進去，不會互相蓋掉 */
+    var cb = old ? (old.cb || old.by) : who;
+    if (old && !(x.u > (+old.u || 0))) {
+      if (who !== cb || old.del || JSON.stringify(old.pd || {}) === JSON.stringify(x.pd || {})) return; /* 別人改得比較新，保留別人的 */
+      var y = JSON.parse(JSON.stringify(old)); y.pd = x.pd; y.ub = who; y.ut = now; x = y;
+    } else if (old && who !== cb) x.pd = old.pd || {};
     if (!old && x.del) return;
     x.cb = old ? old.cb : who;
     x.ct = old ? old.ct : now;

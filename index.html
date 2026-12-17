@@ -245,6 +245,13 @@
   .pdlist{border:1px solid var(--rule);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
   .pdrow{appearance:none;width:100%;display:flex;align-items:center;gap:8px;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:14px;touch-action:manipulation}
   .pdrow:last-child{border-bottom:0}
+  .pdrow.ro{cursor:default}
+  .pdrow.ro em{opacity:.55}
+  .sh-foot:has(.delq){flex-wrap:wrap}
+  .sh-foot .delq{flex-basis:100%;text-align:center;font-weight:700;color:var(--red);font-size:14px;margin-bottom:2px}
+  .sh-foot .btn.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
+  .pdlist+.hint{font-size:12.5px;color:var(--muted);margin:-8px 0 16px;line-height:1.6}
+  .owe li[data-edit]{cursor:pointer}
   .row .amt .ph{font-weight:700;color:var(--ink)}
 .pdrow>span{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .pdrow b{font-family:var(--mono);white-space:nowrap}
@@ -451,16 +458,16 @@ function renderHead(){
     h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b></div><div class="hero"><div class="h1"><div class="title">出國記帳</div><small class="lsub">先建立一本帳本</small></div></div>';
     return;
   }
-  const list=entriesOf(l), t=totals(list,l), td=totals(list.filter(e=>e.date===todayStr()),l), sh=SH(l);
+  const list=entriesOf(l), t=totals(list,l), sh=SH(l);
   let mine='';
-  if(sh){ const b=balances(l).B[sh.me]; mine='<br>我的分攤 '+fmtNT(b?b.mine:0) }
+  if(sh){ const b=balances(l).B[sh.me]; mine='我的分攤 '+fmtNT(b?b.mine:0) }
   h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b><span>'+esc(rangeText(l))+'</span>'+
       (sh?'<span class="sync'+(sh.err?' bad':'')+'">👥 '+esc(syncText(l))+'</span>':'')+'</div>'+
     '<div class="hero'+(S.ledgers.length>1?'':' solo')+'"><div class="h1"><div class="lbl">帳本</div>'+
       '<button class="ledger-btn" data-ledgers aria-label="切換帳本"><span class="title">'+esc(l.name)+'</span><span class="caret'+(S.ledgers.length>1?'':' one')+'">切換</span></button>'+
       '<small class="lsub">'+esc(curNm(l.main))+'・'+list.length+' 筆</small></div>'+
     '<div class="h2"><div class="lbl">'+(EMBED&&S.ledgers.length<=1?esc(l.name)+' 總花費・'+list.length+' 筆':'總花費')+'</div><div class="n">'+fmtNT(t.sum)+'</div>'+
-      '<div class="sub">今天 '+fmtNT(td.sum)+mine+(t.miss?'<br><b>'+t.miss+' 筆缺匯率</b>':'')+'</div></div></div>';
+      '<div class="sub">'+(mine||list.length+' 筆')+(t.miss?'<br><b>'+t.miss+' 筆缺匯率</b>':'')+'</div></div></div>';   /* 只看整趟總共花多少，不算每天（例如飯店一次付五晚） */
 }
 
 function chip(group,v,label,on){ return '<button type="button" class="chip'+(on?' on':'')+'" data-pick="'+group+'" data-v="'+esc(v)+'">'+esc(label)+'</button>' }
@@ -515,7 +522,7 @@ function renderList(){
   const days={}; list.forEach(e=>{ (days[e.date]=days[e.date]||[]).push(e) });
   Object.keys(days).sort().reverse().forEach(d=>{
     const arr=days[d].sort((a,b)=>b.t-a.t);
-    h+='<div class="panel"><div class="dayh"><b>'+md(d)+'（'+wd(d)+'）</b>'+dayNo(l,d)+'<span>'+fmtNT(totals(arr,l).sum)+'</span></div>'+
+    h+='<div class="panel"><div class="dayh"><b>'+md(d)+'（'+wd(d)+'）</b>'+dayNo(l,d)+'</div>'+
        arr.map(e=>rowHTML(e,l)).join('')+'</div>';
   });
   return h;
@@ -532,10 +539,9 @@ function breakdown(title,rows,total,keepOrder){
 function renderStats(){
   const l=L(), list=entriesOf(l), t=totals(list,l);
   if(!list.length) return '<div class="panel empty"><div class="e1">📊</div><div class="e2">還沒有資料</div><div class="e3">記幾筆之後這裡會出現統計</div></div>';
-  const dates=[...new Set(list.map(e=>e.date))].sort();
   const kpi=(k,v)=>'<div class="kpi"><small>'+k+'</small><b>'+v+'</b></div>';
   let h='<div class="panel"><div class="head"><h2>總覽</h2><span class="cnt">'+list.length+' 筆</span></div><div class="kpis">'+
-    kpi('總花費',fmtNT(t.sum))+kpi('天數',dates.length+' 天')+kpi('日均',fmtNT(t.sum/dates.length))+'</div>'+
+    kpi('總花費',fmtNT(t.sum))+(SH(l)?kpi('我的分攤',fmtNT((balances(l).B[SH(l).me]||{mine:0}).mine))+kpi('平均每人',fmtNT(t.sum/Math.max(1,mems(l).length))):kpi('筆數',list.length+' 筆'))+'</div>'+
     (t.miss?'<div class="note">有 <b>'+t.miss+' 筆</b>還沒有匯率，沒算進台幣合計。連網後會自動補，或到「設定」自己填。</div>':'')+'</div>';
   h+=breakdown('分類',CATS.map(c=>({ic:c.ic,nm:c.nm,v:totals(list.filter(e=>e.cat===c.k),l).sum})),t.sum);
   h+=breakdown('付款方式',PAYS.map(p=>({ic:p.ic,nm:p.nm,v:totals(list.filter(e=>e.pay===p.k),l).sum})),t.sum);
@@ -545,7 +551,6 @@ function renderStats(){
     const cash=arr.filter(e=>e.pay==='cash').reduce((a,e)=>a+e.amt,0);
     return '<div class="kv2"><b>'+esc(curNm(c))+'</b><span>'+fmtA(s,c)+'<small>'+(c!=='TWD'?'≈ '+fmtNT(totals(arr,l).sum)+'・':'')+'現金 '+fmtA(cash,c)+'</small></span></div>';
   }).join('')+'</div>';
-  h+=breakdown('每天',dates.map(d=>({nm:md(d)+'（'+wd(d)+'）',v:totals(list.filter(e=>e.date===d),l).sum})),t.sum,true);
   return h;
 }
 
@@ -636,14 +641,14 @@ function entryForm(e){
   const sh=SH(l);
   let who='';
   if(sh){
-    const by=v.by||(ui.lastBy&&ui.lastBy[l.id])||sh.me, names=mems(l).map(p=>p.n);
+    const by=v.by||sh.me,   /* 新增一律預設自己（不沿用上一筆，免得幫別人記完忘了改） */ names=mems(l).map(p=>p.n);
     if(by && !names.includes(by)) names.push(by);
     who=field('誰先付','<div class="chips">'+names.map(n=>'<button type="button" class="chip'+(n===by?' on':'')+'" data-pick="by" data-v="'+esc(n)+'">'+avOf(l,n)+' '+esc(n)+'</button>').join('')+'</div>')+
       field('分給誰','<div id="f-split">'+splitHTML(l,v.sp||{m:'eq',w:mems(l).map(p=>p.n)})+'</div>');
   }
   return '<div class="form" data-id="'+(e?esc(e.id):'')+'"><div class="sh-t">'+(e?'修改這筆':'新增一筆')+'</div>'+
     (e&&e.cb?'<div class="meta-line">'+avOf(l,e.cb)+' '+esc(e.cb)+' 新增於 '+esc(stamp(e.ct))+(e.ub&&e.ut&&e.ut!==e.ct?'<br>'+avOf(l,e.ub)+' '+esc(e.ub)+' 最後修改於 '+esc(stamp(e.ut)):'')+'</div>':'')+
-    (e&&SH(l)&&owes(e).length?field('誰已經給 '+e.by+' 了？（點一下切換）','<div class="pdlist">'+pdRows(e,l)+'</div>'):'')+
+    (e&&SH(l)&&owes(e).length?field('誰已經給 '+e.by+' 了？'+(canPaid(e,l)?'（點一下切換）':''),'<div class="pdlist">'+pdRows(e,l)+'</div>'+(canPaid(e,l)?'':'<div class="hint">只有新增這筆的 '+avOf(l,e.cb||e.by)+' '+esc(e.cb||e.by)+' 可以標記誰給了。</div>')):'')+
     '<div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':grp(v.amt))+'" autocomplete="off" aria-label="金額"></div>'+
     '<div class="preview" id="f-prev"></div>'+
     field('幣別','<div class="chips" id="f-curs">'+quick.map(c=>chip('cur',c,curNm(c),c===v.cur)).join('')+'</div>'+curSelect('f-cur',v.cur,'more'))+
@@ -686,11 +691,10 @@ function saveEntry(){
       const sum=Object.values(rec.sp.a).reduce((a,b)=>a+b,0);
       if(Math.abs(sum-amt)>0.005){ toast('分攤金額加起來要等於 '+fmtA(amt,cur)); return }
     }
-    S.ui.lastBy=S.ui.lastBy||{}; S.ui.lastBy[l.id]=rec.by;
   }
   let saved;
   if(id){ saved=S.entries.find(z=>z.id===id); if(saved) Object.assign(saved,rec) }
-  else { saved=Object.assign({id:uid(), lid:l.id, t:Date.now()},rec); S.entries.push(saved) }
+  else { if(sh) rec.cb=sh.me; saved=Object.assign({id:uid(), lid:l.id, t:Date.now()},rec); S.entries.push(saved) }
   ensureRate(l,cur); l.u=Date.now();
   S.ui.lastCur=S.ui.lastCur||{}; S.ui.lastCur[l.id]=cur; S.ui.lastCat=rec.cat; S.ui.lastPay=rec.pay;
   if(sh && saved) queue(l,saved);
@@ -698,6 +702,7 @@ function saveEntry(){
   toast((id?'已修改 ':'已記下 ')+fmtA(amt,cur));
   if(!rateOf(l,cur)) fetchAuto(true);
 }
+let DELFOOT='';
 function delEntry(id){
   const i=S.entries.findIndex(x=>x.id===id); if(i<0) return;
   const rm=S.entries.splice(i,1)[0], l=S.ledgers.find(x=>x.id===rm.lid);
@@ -850,15 +855,19 @@ function owes(e){
   return Object.keys(s).filter(n=>n!==e.by && s[n]>0).map(n=>({n,v:s[n],paid:!!pd[n]}));
 }
 function pdRows(e,l){
-  return owes(e).map(x=>'<button type="button" class="pdrow" data-pd="'+esc(x.n)+'"><span>'+whoH(l,x.n)+'</span><b>'+fmtA(Math.round(x.v*100)/100,e.cur)+'</b>'+
+  const can=canPaid(e,l);
+  return owes(e).map(x=>'<button type="button" class="pdrow'+(can?'':' ro')+'" data-pd="'+esc(x.n)+'"'+(can?'':' aria-disabled="true"')+'><span>'+whoH(l,x.n)+'</span><b>'+fmtA(Math.round(x.v*100)/100,e.cur)+'</b>'+
     '<em class="'+(x.paid?'on':'')+'">'+(x.paid?'✓ 已給':'未給')+'</em></button>').join('');
 }
 function markPaid(l,e,n,on){
   e.pd=cleanPd(e.pd); if(on) e.pd[n]=1; else delete e.pd[n];
   e.u=Date.now(); queue(l,e);
 }
+/* 誰可以標記這筆的已給／未給：共用帳本只有新增這筆的人（舊資料沒記錄就看先付的人） */
+function canPaid(e,l){ const sh=SH(l); return !sh || !e || (e.cb||e.by)===sh.me }
 function togglePaid(id,n){
   const l=L(), e=S.entries.find(x=>x.id===id); if(!e) return;
+  if(!canPaid(e,l)){ toast('只有新增這筆的 '+(e.cb||e.by)+' 可以標記'); return }
   const on=!(e.pd&&e.pd[n]);
   markPaid(l,e,n,on); persist();
   const box=document.querySelector('.pdlist'); if(box) box.innerHTML=pdRows(e,l);
@@ -918,21 +927,20 @@ function renderSettle(){
   h+='<div class="panel"><div class="head"><h2>誰還沒給誰</h2><span class="cnt">'+(ps.length?ps.length+' 組':'')+'</span></div>'+
     (mineN>0 && mineN<ps.length?'<div class="chips" style="padding:10px 15px 0">'+chip('pscope','me','跟我有關（'+mineN+'）',only)+chip('pscope','all','全部（'+ps.length+'）',!only)+'</div>':'')+
     (ps.length?ps.map((p,i)=>(only && p.from!==me && p.to!==me)?'':'<div class="owe'+(p.from===me||p.to===me?' me':'')+'"><div class="owe-h"><span>'+whoH(l,p.from)+'<i>→</i>'+whoH(l,p.to)+'</span><b>'+show(p.v)+'</b></div>'+
-      '<ul>'+p.items.map(it=>'<li><span>'+esc(it.e.name||(CAT[it.e.cat]||CAT.other).nm)+'・'+md(it.e.date)+'</span><b>'+fmtA(Math.round(it.v*100)/100,it.e.cur)+'</b></li>').join('')+'</ul>'+
-      '<button class="btn" data-paypair="'+i+'">✓ '+esc(p.from)+' 都給了</button></div>').join('')
+      '<ul>'+p.items.map(it=>'<li data-edit="'+esc(it.e.id)+'"><span>'+esc(it.e.name||(CAT[it.e.cat]||CAT.other).nm)+'・'+md(it.e.date)+'</span><b>'+fmtA(Math.round(it.v*100)/100,it.e.cur)+' ›</b></li>').join('')+'</ul></div>').join('')
       :'<div class="note">'+(entriesOf(l).length?'🎉 每一筆都結清了。':'還沒有記帳。')+'</div>')+
     (miss?'<div class="note">有 <b>'+miss+' 筆</b>還沒有匯率，沒算進去。到「設定」填匯率就會算進來。</div>':'')+'</div>';
   if(xs.length && xs.length<ps.length)
-    h+='<div class="panel"><div class="head"><h2>最省的還法</h2><span class="cnt">互相抵銷後 '+xs.length+' 筆</span></div>'+
+    h+='<div class="panel"><div class="head"><h2>結算後還要給的</h2><span class="cnt">互相抵銷後 '+xs.length+' 筆</span></div>'+
       xs.map(x=>'<div class="xfer'+(x.from===me||x.to===me?' me':'')+'"><span>'+whoH(l,x.from)+'<i>→</i>'+whoH(l,x.to)+'</span><b>'+show(x.v)+'</b></div>').join('')+
-      '<div class="note">想少轉幾次帳可以照這個還，還完再到上面把對應的人標記「都給了」。</div></div>';
+      '<div class="note">互相抵銷後，照這個給可以少轉幾次帳。給完請收錢的人到明細點那一筆，標記誰已經給了。</div></div>';
   const names=Object.keys(B);
   if(names.length) h+='<div class="panel"><div class="head"><h2>每個人</h2><span class="cnt">還沒結清的部分</span></div>'+names.map(n=>{
     const b=B[n], net=b.paid-b.share;
     return '<div class="kv2'+(n===me?' me':'')+'"><b>'+whoH(l,n)+'</b><span class="'+(net>0.5?'pos':net<-0.5?'neg':'')+'">'+
       (net>0.5?'應收 '+show(net):net<-0.5?'應付 '+show(-net):'打平')+'</span></div>';
   }).join('')+'</div>';
-  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算。錢給了以後，在這裡按「都給了」，或在明細點那一筆、勾誰已經給了，結清的部分就不再計算。</p><p>外幣用這本帳本的匯率換算，大家共用同一組匯率'+(unit===1000?'，越南盾取到千位':'')+'。</p></div></div>';
+  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算。錢給了以後，由新增那一筆的人在明細點開那一筆、標記誰已經給了，結清的部分就不再計算。上面每個項目也可以直接點開。</p><p>外幣用這本帳本的匯率換算，大家共用同一組匯率'+(unit===1000?'，越南盾取到千位':'')+'。</p></div></div>';
   return h;
 }
 
@@ -987,6 +995,32 @@ function saveMyAv(){
   S.ui.myAv=a; sh.mu=Date.now(); persist(); closeSheet(); render(); scheduleSync(); toast('頭貼已更換');
 }
 
+/* 改名字：自己改自己的；建立帳本的人可以改任何人的。要連得上試算表，帳目裡的名字由試算表那邊一起改 */
+function renameSheet(){
+  const l=L(), sh=SH(l), own=isOwner(sh);
+  openSheet('<div class="sh-t">改名字</div>'+
+    (own?field('要改誰的名字','<div class="chips">'+sh.members.map(p=>'<button type="button" class="chip'+(p.n===sh.me?' on':'')+'" data-pick="rnfrom" data-v="'+esc(p.n)+'">'+avOf(l,p.n)+' '+esc(p.n)+'</button>').join('')+'</div>'):
+      '<div class="kv2"><b>現在的名字</b><span>'+whoH(l,sh.me)+'</span></div>')+
+    field('新名字','<input id="rn-to" class="in" maxlength="20" autocomplete="off" placeholder="最多 20 個字">')+
+    '<div class="note" style="padding:0">已經記的帳會一起改成新名字，大家同步後就會看到。'+(own?'':'別人的名字只有建立帳本的 '+esc(sh.owner||'')+' 可以改。')+'</div>',
+    '<button class="btn" data-close>取消</button><button class="btn primary" data-rename-go>改名</button>');
+}
+async function renameGo(btn){
+  const l=L(), sh=SH(l), from=(isOwner(sh)&&picked('rnfrom'))||sh.me, to=val('rn-to').trim().slice(0,20);
+  if(!to){ toast('請填新名字'); return }
+  if(to===from){ closeSheet(); return }
+  if(sh.members.some(p=>p.n===to)){ toast('「'+to+'」已經有人用了'); return }
+  btn.disabled=true; btn.textContent='改名中…';
+  let res=null;
+  try{ if(await syncOne(l)) res=await api(sh,{op:'rename',from,to}) }catch(e){}
+  btn.disabled=false; btn.textContent='改名';
+  if(!res){ toast('連不上試算表，有網路再改一次'); return }
+  if(!res.ok){ toast(res.err==='dup'?'「'+to+'」已經有人用了':res.err==='perm'?'只有建立帳本的人可以改別人的名字':'改名失敗，請先按「立即同步」再試'); return }
+  if(from===sh.me){ sh.me=to; S.ui.myName=to }
+  sh.mu=0; applyState(l,res,0); sh.at=Date.now();
+  persist(); closeSheet(); render(); toast('已把「'+from+'」改成「'+to+'」');
+}
+
 /* ---- 同步 ---- */
 let syncT=0, syncing=false, syncAgain=false;
 function scheduleSync(ms){ clearTimeout(syncT); syncT=setTimeout(syncAll,ms==null?400:ms) }
@@ -1026,6 +1060,8 @@ async function syncOne(l){
 const betterRate=(o,r)=>!o || (r.src==='manual'&&o.src!=='manual') || (r.src===o.src && (+r.t||0)>(+o.t||0));
 function applyState(l,res,mu){
   const sh=SH(l), m=res.meta||{};
+  /* 這個名字在別的手機被改掉了：跟著換成新名字 */
+  if(res.rn && res.rn[sh.me] && !(m.members||[]).some(p=>p.n===sh.me)){ const to=String(res.rn[sh.me]).slice(0,20); if(to){ sh.me=to; S.ui.myName=to } }
   if((sh.mu||0)<=mu){ /* 送出之後本機沒有再改帳本設定，才用試算表的 */
     if(m.u){ if(m.name) l.name=String(m.name); if(CUR[m.main]) l.main=m.main; l.start=m.start||''; l.end=m.end||''; sh.mu=+m.u }
     if(Array.isArray(m.members) && m.members.length) sh.members=m.members.filter(p=>p&&p.n).map(p=>({n:String(p.n),a:String(p.a||'')}));
@@ -1182,7 +1218,7 @@ function sharePanel(l){
       (isOwner(sh)&&p.n!==sh.me?'<button type="button" class="memx" data-del-mem="'+esc(p.n)+'" aria-label="刪除 '+esc(p.n)+'">✕</button>':'')+'</span>').join('')+'</div>'+
     '<div class="note" style="padding:8px 15px 0">'+(isOwner(sh)?'沒人要用的名字可以點 ✕ 刪掉，只有你（建立帳本的人）看得到 ✕。':sh.owner?'名字只有建立帳本的 '+esc(sh.owner)+' 可以刪除。':'')+'</div>'+
     '<div class="addrow"><input id="mem-new" class="in" maxlength="20" placeholder="新增旅伴名字" autocomplete="off"><button class="btn" data-add-mem>加入</button></div>'+
-    '<div class="acts pad"><button class="btn primary" data-invite>邀請旅伴</button><button class="btn" data-my-av>換我的頭貼</button><button class="btn" data-sync-now>立即同步</button></div>'+
+    '<div class="acts pad"><button class="btn primary" data-invite>邀請旅伴</button><button class="btn" data-my-av>換我的頭貼</button><button class="btn" data-rename>改名字</button><button class="btn" data-sync-now>立即同步</button></div>'+
     '<div class="note">資料存在建立者的 Google 試算表。每次新增、修改、刪除都會記下是誰、什麼時間、改了什麼。沒網路時先存在手機，有網路會自動上傳。</div>'+
     '<div class="acts pad"><button class="btn danger" data-share-stop>停止同步（只留在這支手機）</button></div></div>';
   const log=sh.log||[];
@@ -1413,6 +1449,8 @@ document.addEventListener('click',e=>{
   if(x=T('[data-del-mem]')){ delMemSheet(x.dataset.delMem); return }
   if(T('[data-del-go]')){ delMemGo(); return }
   if(T('[data-my-av]')){ myAvSheet(); return }
+  if(T('[data-rename]')){ renameSheet(); return }
+  if(x=T('[data-rename-go]')){ renameGo(x); return }
   if(T('[data-av-save]')){ saveMyAv(); return }
   if(T('[data-join-open]')){ joinPasteSheet(); return }
   if(T('[data-join-clip]')){ joinFromClipboard(); return }
@@ -1421,7 +1459,12 @@ document.addEventListener('click',e=>{
   if(T('[data-copy-join]')){ if(!JOIN) return; const t=joinLink(JOIN.j);
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製，打開行程 App →「一起記帳」→「貼上邀請連結」'),()=>toast('複製失敗，請長按網址列複製')); return }
   if(T('[data-save]')){ saveEntry(); return }
-  if(x=T('[data-del]')){ delEntry(x.dataset.del); return }
+  if(x=T('[data-del]')){ /* 刪除前先確認一次；刪掉後提示裡的「復原」照樣保留 */
+    if(x.dataset.sure){ delEntry(x.dataset.del); return }
+    const f=document.getElementById('sheetFoot'); DELFOOT=f.innerHTML;
+    f.innerHTML='<div class="delq">確定要刪除這一筆嗎？</div><button class="btn" data-del-no>不要刪</button><button class="btn danger solid" data-del="'+esc(x.dataset.del)+'" data-sure="1">確定刪除</button>';
+    return }
+  if(T('[data-del-no]')){ document.getElementById('sheetFoot').innerHTML=DELFOOT; return }
   if(T('[data-ledgers]')){ ledgerSheet(); return }
   if(x=T('[data-switch]')){ S.cur=x.dataset.switch; FILTER='all'; persist(false); if(sheetOpen()) closeSheet(); render(); toast('切換到「'+L().name+'」'); return }
   if(T('[data-new-ledger]')){ newLedgerSheet(); return }
