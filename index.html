@@ -225,7 +225,13 @@
   .mem{display:inline-flex;align-items:center;border:1px solid var(--rule);background:var(--card);border-radius:999px;padding:4px 11px 4px 5px;font-size:13.5px}
   .mem.me{border-color:var(--teal);background:var(--teal-soft);font-weight:600}
   .addrow{display:flex;gap:8px;padding:12px 15px;border-bottom:1px solid var(--line)}
-  .addrow .in{min-height:42px;padding:8px 11px}
+  .addrow .in{flex:1;min-width:0;min-height:42px;padding:8px 11px}
+  .addrow .btn{flex:none;white-space:nowrap;min-height:42px}
+  .mine{padding:16px 15px;font-size:16px;line-height:1.5;border-bottom:1px solid var(--line)}
+  .mine b{font-family:var(--mono);font-size:20px;white-space:nowrap}
+  .mine.pay b{color:var(--red)} .mine.get b{color:var(--ok)}
+  .mine small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+  .xfer.me,.kv2.me{background:var(--teal-soft)}
   .linkbox{word-break:break-all;font-family:var(--mono);font-size:12px;line-height:1.5;background:var(--card);border:1px dashed var(--rule);padding:10px 12px;border-radius:8px}
   .logr{padding:10px 15px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.5}
   .logr:last-child{border-bottom:0}
@@ -348,7 +354,7 @@ function curSelect(id,val,extra){
 }
 
 function backupBanner(){
-  if(!S.entries.length) return '';
+  if(!S.entries.some(e=>{ const l=S.ledgers.find(x=>x.id===e.lid); return !SH(l) })) return '';
   const stale=!S.backupAt || (S.changedAt>S.backupAt && Date.now()-S.backupAt>2*864e5);
   if(!stale) return '';
   return '<div class="banner"><span>💾 '+(S.backupAt?'上次備份是 '+Math.floor((Date.now()-S.backupAt)/864e5)+' 天前':'還沒有備份過')+'，換手機或刪掉 App 資料就會不見。</span><button class="btn" data-export-json>現在備份</button></div>';
@@ -446,13 +452,14 @@ function fillPersist(){
 }
 function renderSettings(){
   const l=L();
-  let h='<div class="panel"><div class="head"><h2>這本帳本</h2></div><div class="form-in">'+ledgerFields('s',l)+
+  let h=SH(l)?sharePanel(l):'';
+  h+='<div class="panel"><div class="head"><h2>這本帳本</h2></div><div class="form-in">'+ledgerFields('s',l)+
     '<div class="acts" style="margin-top:4px"><button class="btn primary" data-save-ledger>儲存帳本設定</button></div></div></div>';
   const used=[...new Set([l.main,...entriesOf(l).map(e=>e.cur),...Object.keys(l.rates)])].filter(c=>c!=='TWD');
   h+='<div class="panel"><div class="head"><h2>匯率</h2><span class="cnt">換成台幣用</span></div>'+used.map(c=>rateRow(l,c)).join('')+
     '<div class="note">換錢時拿到的匯率可以直接填進來，這本帳本之後都用這個匯率換算。沒填的會用網路上的匯率，而且<b>記下來就固定</b>，不會每天跳動。</div>'+
     '<div class="acts pad"><button class="btn" data-refresh-rates>更新為今日匯率（手動填的不動）</button></div></div>';
-  h+=SH(l)?sharePanel(l):'<div class="panel"><div class="head"><h2>👥 和旅伴共用</h2></div><div class="note">一起出遊的人可以共同記這本帳：每筆記下誰先付、分給誰，自動算出誰該給誰多少，每次修改都會留下是誰改的。資料存在你自己的 Google 試算表。</div>'+
+  h+=SH(l)?'':'<div class="panel"><div class="head"><h2>👥 和旅伴共用</h2></div><div class="note">一起出遊的人可以共同記這本帳：每筆記下誰先付、分給誰，自動算出誰該給誰多少，每次修改都會留下是誰改的。資料存在你自己的 Google 試算表。</div>'+
     '<div class="acts pad"><button class="btn primary" data-share-start>和旅伴共用這本帳本</button></div></div>';
   h+='<div class="panel"><div class="head"><h2>全部帳本</h2><span class="cnt">'+S.ledgers.length+' 本</span></div>'+ledgerRows()+
     '<div class="acts pad"><button class="btn" data-new-ledger>＋ 新增帳本</button><button class="btn" data-join-open>👥 加入旅伴的帳本</button><button class="btn danger" data-del-ledger>刪除這本帳本</button></div></div>';
@@ -696,19 +703,28 @@ function settle(B){
 function renderSettle(){
   const l=L(), {B,miss}=balances(l), xs=settle(B);
   const c=S.ui.setCur===l.main && rateOf(l,l.main)?l.main:'TWD', r=rateOf(l,c)||1;
-  const show=v=>fmtA(ZERO.has(c)?Math.round(v/r):Math.round(v/r*100)/100,c);
+  /* 越南盾、印尼盾這類大面額幣別取到千位，方便付現金 */
+  const unit=c==='VND'||c==='IDR'?1000:ZERO.has(c)?1:0.01;
+  const show=v=>fmtA(Math.round(v/r/unit)*unit,c);
+  const me=SH(l).me, mine=xs.filter(x=>x.from===me||x.to===me);
   let h='<div class="chips scroll">'+chip('setcur','TWD','用台幣結算',c==='TWD')+(l.main!=='TWD'?chip('setcur',l.main,'用'+curNm(l.main)+'結算',c===l.main):'')+'</div>';
+  if(entriesOf(l).length){
+    const pay=mine.filter(x=>x.from===me), get=mine.filter(x=>x.to===me);
+    h+='<div class="panel">'+(pay.length?pay.map(x=>'<div class="mine pay">你要給 '+whoH(l,x.to)+' <b>'+show(x.v)+'</b></div>').join(''):'')+
+      (get.length?'<div class="mine get">你會收到 <b>'+show(get.reduce((a,x)=>a+x.v,0))+'</b><small>'+get.map(x=>esc(x.from)+' '+show(x.v)).join('・')+'</small></div>':'')+
+      (!mine.length?'<div class="mine">你目前打平，不用給錢也不用收錢。</div>':'')+'</div>';
+  }
   h+='<div class="panel"><div class="head"><h2>誰該給誰</h2><span class="cnt">'+(xs.length?xs.length+' 筆轉帳':'')+'</span></div>'+
-    (xs.length?xs.map(x=>'<div class="xfer"><span>'+whoH(l,x.from)+'<i>→</i>'+whoH(l,x.to)+'</span><b>'+show(x.v)+'</b></div>').join('')
+    (xs.length?xs.map(x=>'<div class="xfer'+(x.from===me||x.to===me?' me':'')+'"><span>'+whoH(l,x.from)+'<i>→</i>'+whoH(l,x.to)+'</span><b>'+show(x.v)+'</b></div>').join('')
       :'<div class="note">'+(entriesOf(l).length?'目前大家打平，不用轉帳。':'還沒有記帳。')+'</div>')+
     (miss?'<div class="note">有 <b>'+miss+' 筆</b>還沒有匯率，沒算進去。到「設定」填匯率就會算進來。</div>':'')+'</div>';
   const names=Object.keys(B);
   if(names.length) h+='<div class="panel"><div class="head"><h2>每個人</h2><span class="cnt">先付・該分攤</span></div>'+names.map(n=>{
     const b=B[n], net=b.paid-b.share;
-    return '<div class="kv2"><b>'+whoH(l,n)+'</b><span class="'+(net>0.5?'pos':net<-0.5?'neg':'')+'">'+
+    return '<div class="kv2'+(n===me?' me':'')+'"><b>'+whoH(l,n)+'</b><span class="'+(net>0.5?'pos':net<-0.5?'neg':'')+'">'+
       (net>0.5?'應收 '+show(net):net<-0.5?'應付 '+show(-net):'打平')+'<small>先付 '+show(b.paid)+'・分攤 '+show(b.share)+'</small></span></div>';
   }).join('')+'</div>';
-  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算，外幣用這本帳本的匯率換成台幣（大家共用同一組匯率）。「誰該給誰」是轉帳次數最少的還法。</p></div></div>';
+  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算，外幣用這本帳本的匯率換成台幣（大家共用同一組匯率）。「誰該給誰」是轉帳次數最少的還法'+(unit===1000?'，越南盾取到千位':'')+'。</p></div></div>';
   return h;
 }
 
