@@ -328,6 +328,7 @@
   html.flow nav{display:none!important}   /* 分頁列由外層頁面畫（CSS 黏住，不抖） */
   html.flow .sheet{bottom:auto}
   html.flow .sheet-card{max-height:100%}
+  html.flow .sheet-card:has(.form){height:100%}   /* 記帳視窗直接用滿分頁列以下的高度 */
   html.flow .sh-foot{padding-bottom:22px}
   html.embed.flow .toast{bottom:auto}
   html.embed .chips.scroll{margin:0 -14px 12px;padding:2px 14px}
@@ -651,10 +652,11 @@ function entryForm(e){
   return '<div class="form" data-id="'+(e?esc(e.id):'')+'"><div class="sh-t">'+(e?'修改這筆':'新增一筆')+'</div>'+
     (e&&e.cb?'<div class="meta-line">'+avOf(l,e.cb)+' '+esc(e.cb)+' 新增於 '+esc(stamp(e.ct))+(e.ub&&e.ut&&e.ut!==e.ct?'<br>'+avOf(l,e.ub)+' '+esc(e.ub)+' 最後修改於 '+esc(stamp(e.ut)):'')+'</div>':'')+
     (e&&SH(l)&&owes(e).length?field('誰已經給 '+e.by+' 了？'+(canPaid(e,l)?'（點一下切換）':''),'<div class="pdlist">'+pdRows(e,l)+'</div>'+(canPaid(e,l)?'':'<div class="hint">只有新增這筆的 '+avOf(l,e.cb||e.by)+' '+esc(e.cb||e.by)+' 可以標記誰給了。</div>')):'')+
-    '<div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':grp(v.amt))+'" autocomplete="off" aria-label="金額"></div>'+
+    field('項目','<input id="f-name" class="in" maxlength="40" placeholder="例如：一蘭拉麵" value="'+esc(v.name)+'" autocomplete="off">')+   /* 先填項目，再填金額 */
+    '<div class="f" style="margin-bottom:0"><div class="fl">金額</div></div><div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':grp(v.amt))+'" autocomplete="off" aria-label="金額"></div>'+
     '<div class="preview" id="f-prev"></div>'+
     field('幣別','<div class="chips" id="f-curs">'+quick.map(c=>chip('cur',c,curNm(c),c===v.cur)).join('')+'</div>'+curSelect('f-cur',v.cur,'more'))+
-    field('項目','<input id="f-name" class="in" maxlength="40" placeholder="例如：一蘭拉麵" value="'+esc(v.name)+'" autocomplete="off">')+who+
+    who+
     field('分類','<div class="chips">'+CATS.map(c=>chip('cat',c.k,c.ic+' '+c.nm,c.k===v.cat)).join('')+'</div>')+
     field('付款方式','<div class="chips">'+PAYS.map(p=>chip('pay',p.k,p.ic+' '+p.nm,p.k===v.pay)).join('')+'</div>')+
     field('日期','<input id="f-date" class="in" type="date" value="'+esc(v.date)+'">')+
@@ -665,7 +667,7 @@ function openEntry(e){
   openSheet(entryForm(e),
     (e?'<button class="btn danger" data-del="'+esc(e.id)+'">刪除</button>':'')+'<button class="btn" data-close>取消</button><button class="btn primary" data-save>儲存</button>');
   updatePreview();
-  if(!e){ const a=document.getElementById('f-amt'); if(a) a.focus() }
+  /* 不自動跳出鍵盤：iPhone 一開視窗就跳鍵盤會讓整頁上下捲。要填哪一格自己點 */
 }
 const val=id=>{ const x=document.getElementById(id); return x?x.value:'' };
 const picked=g=>{ const x=document.querySelector('#sheetBody [data-pick="'+g+'"].on'); return x?x.dataset.v:'' };
