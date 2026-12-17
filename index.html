@@ -69,7 +69,7 @@
   .title{font-size:28px;font-weight:700;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .caret{font-size:14px;color:var(--teal);flex:none;border:1px solid var(--teal);border-radius:999px;padding:2px 8px;line-height:1.2}
   .lsub{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em;margin-top:6px}
-  .n{font-family:var(--mono);font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--teal);margin-top:6px;word-break:break-all}
+  .n{font-family:var(--mono);font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--teal);margin-top:6px;white-space:nowrap;font-size:clamp(21px,7.4vw,30px)}
   .sub{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em;margin-top:6px;line-height:1.6}
   .sub b{color:var(--red);font-weight:600}
 
@@ -128,7 +128,7 @@
   .kpi{padding:14px 12px;text-align:center;border-right:1px solid var(--line)}
   .kpi:last-child{border-right:0}
   .kpi small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted)}
-  .kpi b{display:block;font-family:var(--mono);font-size:17px;margin-top:5px;word-break:break-all}
+  .kpi b{display:block;font-family:var(--mono);font-size:clamp(13px,3.9vw,17px);margin-top:5px;white-space:nowrap}
   .bk{padding:10px 15px;border-bottom:1px solid var(--line)}
   .bk:last-child{border-bottom:0}
   .bk-t{display:flex;justify-content:space-between;gap:10px;font-size:14px}
@@ -246,7 +246,7 @@
   .pdlist{border:1px solid var(--rule);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
   .pdrow{appearance:none;width:100%;display:flex;align-items:center;gap:8px;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:14px;touch-action:manipulation}
   .pdrow:last-child{border-bottom:0}
-  .pdrow>span{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px}
+  .pdrow>span{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .pdrow b{font-family:var(--mono);white-space:nowrap}
   .pdrow em{font-style:normal;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap;border:1.5px solid var(--red);color:var(--red)}
   .pdrow em.on{border-color:var(--ok);background:var(--ok);color:#fff}
@@ -305,7 +305,15 @@
   html.embed .title{color:var(--teal-dk);font-weight:900;font-size:24px;letter-spacing:.02em}
   html.embed .caret{font-size:12.5px}
   html.embed .lbl,html.embed .lsub,html.embed .sub{font-size:12.5px;letter-spacing:.04em;text-transform:none}
-  html.embed .n{color:var(--red);font-size:28px;font-weight:700;letter-spacing:-.01em}
+  html.embed .n{color:var(--red);font-size:clamp(22px,7vw,28px);font-weight:700;letter-spacing:-.01em}
+  /* 行程網站上面已經有標題卡片：只有一本帳本時，帳本卡片縮成一行總花費，留更多空間給明細 */
+  html.embed .hero.solo .h1{display:none}
+  html.embed .hero.solo{padding:8px 14px}
+  html.embed .hero.solo .h2{border-left:0;padding:0;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:12px}
+  html.embed .hero.solo .h2 .lbl{grid-column:1}
+  html.embed .hero.solo .h2 .n{grid-column:1;margin-top:2px}
+  html.embed .hero.solo .h2 .sub{grid-column:2;grid-row:1 / span 2;text-align:right;margin:0;line-height:1.6}
+  html.embed .chips.scroll{margin:0 -14px 12px;padding:2px 14px}
   html.embed nav{top:0;margin:0 0 14px;padding:4px;gap:4px;border:1px solid var(--rule);border-radius:999px;background:rgba(246,241,230,.92)}
   html.embed nav button{border:0;margin:0;border-radius:999px;padding:9px 2px;font-family:var(--sans);font-size:15px;letter-spacing:.06em}
   html.embed nav button[aria-selected="true"]{background:var(--teal);color:#fff}
@@ -428,10 +436,10 @@ function renderHead(){
   if(sh){ const b=balances(l).B[sh.me]; mine='<br>我的分攤 '+fmtNT(b?b.share:0) }
   h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b><span>'+esc(rangeText(l))+'</span>'+
       (sh?'<span class="sync'+(sh.err?' bad':'')+'">👥 '+esc(syncText(l))+'</span>':'')+'</div>'+
-    '<div class="hero"><div class="h1"><div class="lbl">帳本</div>'+
+    '<div class="hero'+(S.ledgers.length>1?'':' solo')+'"><div class="h1"><div class="lbl">帳本</div>'+
       '<button class="ledger-btn" data-ledgers aria-label="切換帳本"><span class="title">'+esc(l.name)+'</span><span class="caret'+(S.ledgers.length>1?'':' one')+'">切換</span></button>'+
       '<small class="lsub">'+esc(curNm(l.main))+'・'+list.length+' 筆</small></div>'+
-    '<div class="h2"><div class="lbl">總花費</div><div class="n">'+fmtNT(t.sum)+'</div>'+
+    '<div class="h2"><div class="lbl">'+(EMBED&&S.ledgers.length<=1?esc(l.name)+' 總花費・'+list.length+' 筆':'總花費')+'</div><div class="n">'+fmtNT(t.sum)+'</div>'+
       '<div class="sub">今天 '+fmtNT(td.sum)+mine+(t.miss?'<br><b>'+t.miss+' 筆缺匯率</b>':'')+'</div></div></div>';
 }
 
@@ -588,14 +596,14 @@ function render(){
     (EMBED?'<button class="nav-add" data-add aria-label="新增一筆">＋ 記帳</button>':'');
   document.getElementById('view').innerHTML=!l?welcomeHTML():TAB==='stats'?renderStats():TAB==='set'?renderSettings():TAB==='settle'?renderSettle():renderList();
   document.getElementById('foot').textContent=SH(l)?'TRAVEL LEDGER · 共用帳本存在建立者的 Google 試算表':'TRAVEL LEDGER · 資料只存在這支手機';
-  document.getElementById('fab').hidden=!l;
+  document.getElementById('fab').hidden=!l || TAB==='set';
   if(l && TAB==='set') fillPersist();
 }
 
 /* ================= 新增／修改 ================= */
 function entryForm(e){
   const l=L(), ui=S.ui;
-  const v=e||{amt:'',cur:(ui.lastCur&&ui.lastCur[l.id])||l.main,name:'',cat:ui.lastCat||'food',pay:ui.lastPay||'cash',date:todayStr(),note:''};
+  const v=e||{amt:'',cur:l.main,name:'',cat:ui.lastCat||'food',pay:ui.lastPay||'cash',date:todayStr(),note:''};
   const quick=[...new Set([l.main,'TWD',...entriesOf(l).map(x=>x.cur),v.cur])];
   const sh=SH(l);
   let who='';
@@ -866,6 +874,7 @@ function myBox(l){
     (!pay.length&&!get.length?'✓ 你都結清了，沒有欠人也沒人欠你':'')+
     '</div><button class="btn" data-tab="settle">結算 ›</button></div>';
 }
+let PSCOPE='me';
 function renderSettle(){
   const l=L(), {B,miss}=balances(l), xs=settle(B), {c,unit,show}=moneyFmt(l);
   const me=SH(l).me, ps=pairs(l);
@@ -878,8 +887,10 @@ function renderSettle(){
       (get.length?'<div class="mine get">別人還要給你 <b>'+show(get.reduce((a,p)=>a+p.v,0))+'</b><small>'+get.map(p=>esc(p.from)+' '+show(p.v)).join('・')+'</small></div>':'')+
       (!pay.length&&!get.length?'<div class="mine">✓ 你都結清了，沒有欠人也沒人欠你。</div>':'')+'</div>';
   }
+  const mineN=ps.filter(p=>p.from===me||p.to===me).length, only=PSCOPE==='me' && mineN>0 && mineN<ps.length;
   h+='<div class="panel"><div class="head"><h2>誰還沒給誰</h2><span class="cnt">'+(ps.length?ps.length+' 組':'')+'</span></div>'+
-    (ps.length?ps.map((p,i)=>'<div class="owe'+(p.from===me||p.to===me?' me':'')+'"><div class="owe-h"><span>'+whoH(l,p.from)+'<i>→</i>'+whoH(l,p.to)+'</span><b>'+show(p.v)+'</b></div>'+
+    (mineN>0 && mineN<ps.length?'<div class="chips" style="padding:10px 15px 0">'+chip('pscope','me','跟我有關（'+mineN+'）',only)+chip('pscope','all','全部（'+ps.length+'）',!only)+'</div>':'')+
+    (ps.length?ps.map((p,i)=>(only && p.from!==me && p.to!==me)?'':'<div class="owe'+(p.from===me||p.to===me?' me':'')+'"><div class="owe-h"><span>'+whoH(l,p.from)+'<i>→</i>'+whoH(l,p.to)+'</span><b>'+show(p.v)+'</b></div>'+
       '<ul>'+p.items.map(it=>'<li><span>'+esc(it.e.name||(CAT[it.e.cat]||CAT.other).nm)+'・'+md(it.e.date)+'</span><b>'+fmtA(Math.round(it.v*100)/100,it.e.cur)+'</b></li>').join('')+'</ul>'+
       '<button class="btn" data-paypair="'+i+'">✓ '+esc(p.from)+' 都給了</button></div>').join('')
       :'<div class="note">'+(entriesOf(l).length?'🎉 每一筆都結清了。':'還沒有記帳。')+'</div>')+
@@ -1315,6 +1326,7 @@ document.addEventListener('click',e=>{
   if(x=T('[data-pick]')){
     const g=x.dataset.pick, v=x.dataset.v;
     if(g==='filter'){ FILTER=v; render(); return }
+    if(g==='pscope'){ PSCOPE=v; render(); return }
     if(g==='setcur'){ S.ui.setCur=v; persist(false); render(); return }
     if(g==='spm'){ const cur=readSplit(); if(cur.m!==v) document.getElementById('f-split').innerHTML=splitHTML(L(),v==='amt'?{m:'amt',a:{}}:{m:'eq',w:mems(L()).map(p=>p.n)}); updateEach(); return }
     if(g==='jme' && x.classList.contains('taken') && !x.classList.contains('on') && !x.dataset.ok){
