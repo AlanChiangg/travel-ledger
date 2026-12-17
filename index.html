@@ -320,7 +320,7 @@
   html.flow .sheet{bottom:auto}
   html.flow .sheet-card{max-height:100%}
   html.flow .sh-foot{padding-bottom:22px}
-  html.flow .toast{bottom:auto}
+  html.embed.flow .toast{bottom:auto}
   html.embed .chips.scroll{margin:0 -14px 12px;padding:2px 14px}
   html.embed nav{top:0;margin:0 0 14px;padding:4px;gap:4px;border:1px solid var(--rule);border-radius:999px;background:rgba(246,241,230,.92)}
   html.embed nav button{border:0;margin:0;border-radius:999px;padding:9px 2px;font-family:var(--sans);font-size:15px;letter-spacing:.06em}
@@ -453,7 +453,7 @@ function renderHead(){
   }
   const list=entriesOf(l), t=totals(list,l), td=totals(list.filter(e=>e.date===todayStr()),l), sh=SH(l);
   let mine='';
-  if(sh){ const b=balances(l).B[sh.me]; mine='<br>我的分攤 '+fmtNT(b?b.share:0) }
+  if(sh){ const b=balances(l).B[sh.me]; mine='<br>我的分攤 '+fmtNT(b?b.mine:0) }
   h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b><span>'+esc(rangeText(l))+'</span>'+
       (sh?'<span class="sync'+(sh.err?' bad':'')+'">👥 '+esc(syncText(l))+'</span>':'')+'</div>'+
     '<div class="hero'+(S.ledgers.length>1?'':' solo')+'"><div class="h1"><div class="lbl">帳本</div>'+
@@ -814,14 +814,14 @@ function splitLabel(e,l){
   return w.length && w.length===mems(l).length && w.every(n=>mems(l).some(p=>p.n===n))?'大家平分':w.length+' 人平分';
 }
 function balances(l){
-  const B={}, add=n=>B[n]=B[n]||{paid:0,share:0};
+  const B={}, add=n=>B[n]=B[n]||{paid:0,share:0,mine:0};  /* mine：這個人實際花了多少（不管還錢了沒） */
   mems(l).forEach(p=>add(p.n));
   let miss=0;
   entriesOf(l).forEach(e=>{
     const r=rateOf(l,e.cur); if(!r){ miss++; return }
     /* 已經還給先付的人的部分，兩邊都不再計入 */
     const s=shares(e), pd=e.pd||{}; let back=0;
-    Object.keys(s).forEach(n=>{ if(n!==e.by && pd[n]){ back+=s[n]; return } add(n); B[n].share+=s[n]*r });
+    Object.keys(s).forEach(n=>{ add(n); B[n].mine+=s[n]*r; if(n!==e.by && pd[n]){ back+=s[n]; return } B[n].share+=s[n]*r });
     if(e.by){ add(e.by); B[e.by].paid+=(e.amt-back)*r }
   });
   return {B,miss};
@@ -1313,7 +1313,9 @@ const FLOW=()=>document.documentElement.classList.contains('flow');
 function pv(){ /* 外層畫面在 iframe 裡看得到的範圍（扣掉黏在上面的切換列） */
   try{ const P=parent, r=frameElement.getBoundingClientRect(), bar=P.document.getElementById('modebar'), ln=P.document.getElementById('lnav'),
       bb=Math.max(bar?bar.getBoundingClientRect().bottom:0, ln&&!ln.hidden?ln.getBoundingClientRect().bottom:0)+6;
-    return {top:Math.max(0,bb-r.top), h:Math.max(200,P.innerHeight-Math.max(r.top,bb))} }catch(e){ return null }
+    /* iPhone 跳出鍵盤時只有 visualViewport 會變小：用它算，儲存鈕才不會被鍵盤蓋住 */
+    const vv=P.visualViewport, vt=vv?vv.offsetTop:0, vb=vv?vv.offsetTop+vv.height:P.innerHeight, t=Math.max(bb,vt);
+    return {top:Math.max(0,t-r.top), h:Math.max(160,vb-Math.max(r.top,t))} }catch(e){ return null }
 }
 function flowSync(){
   if(!FLOW()) return; const v=pv(); if(!v) return;
@@ -1335,6 +1337,7 @@ window.flowInit=()=>{
   if(FLOW()) return;
   document.documentElement.classList.add('flow'); flowSize(); flowNav();
   if(window.ResizeObserver) new ResizeObserver(()=>{ flowSize(); flowSync() }).observe(document.querySelector('.wrap'));
+  try{ const vv=parent.visualViewport; if(vv){ vv.addEventListener('resize',flowSync); vv.addEventListener('scroll',flowSync) } }catch(e){}
   try{ parent.addEventListener('scroll',flowSync,{passive:true}); parent.addEventListener('resize',()=>{ flowSize(); flowSync() }) }catch(e){}
   flowSync();
 };
