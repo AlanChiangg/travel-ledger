@@ -205,6 +205,35 @@
   .toast.act{pointer-events:auto}
   .toast button{appearance:none;border:0;background:var(--gold);color:#fff;font-weight:700;border-radius:999px;padding:6px 12px;cursor:pointer}
 
+  /* ---- 旅伴共用 ---- */
+  .av{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold-soft);font-size:15px;line-height:1;margin-right:4px;vertical-align:-6px;flex:none}
+  .avgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .avb{appearance:none;border:1.5px solid var(--rule);background:var(--card);border-radius:12px;font-size:26px;line-height:1;padding:8px 0;cursor:pointer;touch-action:manipulation}
+  .avb.on{border-color:var(--teal);background:var(--teal-soft);box-shadow:inset 0 0 0 1.5px var(--teal)}
+  .avsep{grid-column:1/-1;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);margin-top:4px}
+  .sp-row{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14.5px}
+  .sp-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sp-row .in{width:46%;flex:none;font-family:var(--mono);min-height:42px;padding:8px 10px}
+  .meta-line{font-size:12px;color:var(--muted);margin:-8px 0 14px;line-height:1.6}
+  .xfer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .xfer:last-child{border-bottom:0}
+  .xfer span{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;min-width:0}
+  .xfer i{font-style:normal;color:var(--teal);font-weight:700}
+  .xfer b{font-family:var(--mono);font-size:15.5px;white-space:nowrap}
+  .kv2 span.pos{color:var(--ok)} .kv2 span.neg{color:var(--red)}
+  .mems{display:flex;flex-wrap:wrap;gap:7px;padding:12px 15px;border-bottom:1px solid var(--line)}
+  .mem{display:inline-flex;align-items:center;border:1px solid var(--rule);background:var(--card);border-radius:999px;padding:4px 11px 4px 5px;font-size:13.5px}
+  .mem.me{border-color:var(--teal);background:var(--teal-soft);font-weight:600}
+  .addrow{display:flex;gap:8px;padding:12px 15px;border-bottom:1px solid var(--line)}
+  .addrow .in{min-height:42px;padding:8px 11px}
+  .linkbox{word-break:break-all;font-family:var(--mono);font-size:12px;line-height:1.5;background:var(--card);border:1px dashed var(--rule);padding:10px 12px;border-radius:8px}
+  .logr{padding:10px 15px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.5}
+  .logr:last-child{border-bottom:0}
+  .logr small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:break-word}
+  .logr em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:6px}
+  .steps{margin:0;padding-left:20px;font-size:13.5px;line-height:1.75}
+  .eyebrow .sync{color:var(--teal)} .eyebrow .sync.bad{color:var(--red)}
+
   footer{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);text-align:center;padding:14px 0 0}
   @media (max-width:420px){ .title{font-size:24px} .n{font-size:24px} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -215,7 +244,7 @@
   <header id="head"></header>
   <nav id="nav" aria-label="分頁"></nav>
   <main id="view"></main>
-  <footer>TRAVEL LEDGER · 資料只存在這支手機</footer>
+  <footer id="foot">TRAVEL LEDGER · 資料只存在這支手機</footer>
 </div>
 <button class="fab" id="fab" data-add aria-label="新增一筆" hidden>＋</button>
 
@@ -292,7 +321,7 @@ function parseAmt(s){ s=String(s).replace(/[,\s]/g,''); return /^\d*\.?\d+$/.tes
 
 /* ================= 畫面 ================= */
 let TAB=S.ui.tab||'list', FILTER='all';
-const TABS=[['list','明細'],['stats','統計'],['set','設定']];
+const TABS=[['list','明細'],['stats','統計'],['set','設定']], TABS_SH=[['list','明細'],['settle','結算'],['stats','統計'],['set','設定']];
 
 function renderHead(){
   const l=L(), h=document.getElementById('head');
@@ -300,13 +329,16 @@ function renderHead(){
     h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b></div><div class="hero"><div class="h1"><div class="title">出國記帳</div><small class="lsub">先建立一本帳本</small></div></div>';
     return;
   }
-  const list=entriesOf(l), t=totals(list,l), td=totals(list.filter(e=>e.date===todayStr()),l);
-  h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b><span>'+esc(rangeText(l))+'</span></div>'+
+  const list=entriesOf(l), t=totals(list,l), td=totals(list.filter(e=>e.date===todayStr()),l), sh=SH(l);
+  let mine='';
+  if(sh){ const b=balances(l).B[sh.me]; mine='<br>我的分攤 '+fmtNT(b?b.share:0) }
+  h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b><span>'+esc(rangeText(l))+'</span>'+
+      (sh?'<span class="sync'+(sh.err?' bad':'')+'">👥 '+esc(syncText(l))+'</span>':'')+'</div>'+
     '<div class="hero"><div class="h1"><div class="lbl">帳本</div>'+
       '<button class="ledger-btn" data-ledgers aria-label="切換帳本"><span class="title">'+esc(l.name)+'</span><span class="caret">切換</span></button>'+
       '<small class="lsub">'+esc(curNm(l.main))+'・'+list.length+' 筆</small></div>'+
     '<div class="h2"><div class="lbl">總花費</div><div class="n">'+fmtNT(t.sum)+'</div>'+
-      '<div class="sub">今天 '+fmtNT(td.sum)+(t.miss?'<br><b>'+t.miss+' 筆缺匯率</b>':'')+'</div></div></div>';
+      '<div class="sub">今天 '+fmtNT(td.sum)+mine+(t.miss?'<br><b>'+t.miss+' 筆缺匯率</b>':'')+'</div></div></div>';
 }
 
 function chip(group,v,label,on){ return '<button type="button" class="chip'+(on?' on':'')+'" data-pick="'+group+'" data-v="'+esc(v)+'">'+esc(label)+'</button>' }
@@ -328,8 +360,9 @@ function installBanner(){
 
 function rowHTML(e,l){
   const c=CAT[e.cat]||CAT.other, p=PAY[e.pay]||PAY.other, v=twd(e,l);
+  const info=SH(l)?(e.by?avOf(l,e.by)+' '+esc(e.by)+' 付・'+esc(splitLabel(e,l)):'還沒填誰付')+'・'+p.ic:p.ic+' '+esc(p.nm);
   return '<button class="row" data-edit="'+esc(e.id)+'"><span class="ic">'+c.ic+'</span>'+
-    '<span class="mid"><b>'+esc(e.name||c.nm)+'</b><small>'+p.ic+' '+esc(p.nm)+(e.note?'・'+esc(e.note):'')+'</small></span>'+
+    '<span class="mid"><b>'+esc(e.name||c.nm)+'</b><small>'+info+(e.note?'・'+esc(e.note):'')+'</small></span>'+
     '<span class="amt"><b>'+fmtA(e.amt,e.cur)+'</b>'+(e.cur!=='TWD'?(v==null?'<small class="miss">缺匯率</small>':'<small>≈ '+fmtNT(v)+'</small>'):'')+'</span></button>';
 }
 
@@ -390,7 +423,8 @@ function ledgerFields(p,l){
 function welcomeHTML(){
   return installBanner()+'<div class="panel"><div class="head"><h2>建立第一本帳本</h2></div><div class="form-in">'+ledgerFields('w')+
     '<div class="acts" style="margin-top:4px"><button class="btn primary" data-create-ledger="w">建立帳本</button></div></div></div>'+
-    '<div class="panel"><div class="note"><p>每趟旅程開一本帳本，例如「京阪之旅」用日圓、「胡志明之旅」用越南盾。</p><p>記帳資料<b>只存在這支手機</b>，不會上傳到任何地方。</p></div></div>';
+    '<div class="panel"><div class="note"><p>每趟旅程開一本帳本，例如「京阪之旅」用日圓、「胡志明之旅」用越南盾。</p><p>記帳資料<b>只存在這支手機</b>，不會上傳到任何地方。</p></div></div>'+
+    joinPanel();
 }
 
 function rateRow(l,c){
@@ -418,8 +452,10 @@ function renderSettings(){
   h+='<div class="panel"><div class="head"><h2>匯率</h2><span class="cnt">換成台幣用</span></div>'+used.map(c=>rateRow(l,c)).join('')+
     '<div class="note">換錢時拿到的匯率可以直接填進來，這本帳本之後都用這個匯率換算。沒填的會用網路上的匯率，而且<b>記下來就固定</b>，不會每天跳動。</div>'+
     '<div class="acts pad"><button class="btn" data-refresh-rates>更新為今日匯率（手動填的不動）</button></div></div>';
+  h+=SH(l)?sharePanel(l):'<div class="panel"><div class="head"><h2>👥 和旅伴共用</h2></div><div class="note">一起出遊的人可以共同記這本帳：每筆記下誰先付、分給誰，自動算出誰該給誰多少，每次修改都會留下是誰改的。資料存在你自己的 Google 試算表。</div>'+
+    '<div class="acts pad"><button class="btn primary" data-share-start>和旅伴共用這本帳本</button></div></div>';
   h+='<div class="panel"><div class="head"><h2>全部帳本</h2><span class="cnt">'+S.ledgers.length+' 本</span></div>'+ledgerRows()+
-    '<div class="acts pad"><button class="btn" data-new-ledger>＋ 新增帳本</button><button class="btn danger" data-del-ledger>刪除這本帳本</button></div></div>';
+    '<div class="acts pad"><button class="btn" data-new-ledger>＋ 新增帳本</button><button class="btn" data-join-open>👥 加入旅伴的帳本</button><button class="btn danger" data-del-ledger>刪除這本帳本</button></div></div>';
   h+='<div class="panel" id="backup"><div class="head"><h2>匯出・備份</h2><span class="cnt">'+(S.backupAt?'上次備份 '+new Date(S.backupAt).toLocaleDateString('zh-TW'):'還沒備份過')+'</span></div>'+
     '<div class="note">iPhone 按下後會跳出分享選單，可以選「儲存到檔案」或傳到 LINE。換手機時，在新手機用「從備份還原」選這個檔案。</div>'+
     '<div class="acts pad col"><button class="btn" data-export-csv>📊 匯出這本帳本（Excel／Numbers）</button>'+
@@ -431,7 +467,7 @@ function renderSettings(){
 }
 function ledgerRows(){
   const l=L();
-  return S.ledgers.map(x=>'<button class="lrow'+(l&&x.id===l.id?' on':'')+'" data-switch="'+esc(x.id)+'"><b>'+esc(x.name)+'</b>'+
+  return S.ledgers.map(x=>'<button class="lrow'+(l&&x.id===l.id?' on':'')+'" data-switch="'+esc(x.id)+'"><b>'+(SH(x)?'👥 ':'')+esc(x.name)+'</b>'+
     '<small>'+esc(rangeText(x)||'未設日期')+'・'+entriesOf(x).length+' 筆</small><span>'+fmtNT(totals(entriesOf(x),x).sum)+'</span></button>').join('');
 }
 
@@ -439,8 +475,10 @@ function render(){
   renderHead();
   const l=L(), nav=document.getElementById('nav');
   nav.hidden=!l;
-  nav.innerHTML=TABS.map(([k,nm])=>'<button data-tab="'+k+'" aria-selected="'+(TAB===k)+'">'+nm+'</button>').join('');
-  document.getElementById('view').innerHTML=!l?welcomeHTML():TAB==='stats'?renderStats():TAB==='set'?renderSettings():renderList();
+  if(TAB==='settle' && !SH(l)) TAB='list';
+  nav.innerHTML=(SH(l)?TABS_SH:TABS).map(([k,nm])=>'<button data-tab="'+k+'" aria-selected="'+(TAB===k)+'">'+nm+'</button>').join('');
+  document.getElementById('view').innerHTML=!l?welcomeHTML():TAB==='stats'?renderStats():TAB==='set'?renderSettings():TAB==='settle'?renderSettle():renderList();
+  document.getElementById('foot').textContent=SH(l)?'TRAVEL LEDGER · 共用帳本存在建立者的 Google 試算表':'TRAVEL LEDGER · 資料只存在這支手機';
   document.getElementById('fab').hidden=!l;
   if(l && TAB==='set') fillPersist();
 }
@@ -450,12 +488,21 @@ function entryForm(e){
   const l=L(), ui=S.ui;
   const v=e||{amt:'',cur:(ui.lastCur&&ui.lastCur[l.id])||l.main,name:'',cat:ui.lastCat||'food',pay:ui.lastPay||'cash',date:todayStr(),note:''};
   const quick=[...new Set([l.main,'TWD',...entriesOf(l).map(x=>x.cur),v.cur])];
+  const sh=SH(l);
+  let who='';
+  if(sh){
+    const by=v.by||(ui.lastBy&&ui.lastBy[l.id])||sh.me, names=mems(l).map(p=>p.n);
+    if(by && !names.includes(by)) names.push(by);
+    who=field('誰先付','<div class="chips">'+names.map(n=>'<button type="button" class="chip'+(n===by?' on':'')+'" data-pick="by" data-v="'+esc(n)+'">'+avOf(l,n)+' '+esc(n)+'</button>').join('')+'</div>')+
+      field('分給誰','<div id="f-split">'+splitHTML(l,v.sp||{m:'eq',w:mems(l).map(p=>p.n)})+'</div>');
+  }
   return '<div class="form" data-id="'+(e?esc(e.id):'')+'"><div class="sh-t">'+(e?'修改這筆':'新增一筆')+'</div>'+
+    (e&&e.cb?'<div class="meta-line">'+avOf(l,e.cb)+' '+esc(e.cb)+' 新增於 '+esc(stamp(e.ct))+(e.ub&&e.ut&&e.ut!==e.ct?'<br>'+avOf(l,e.ub)+' '+esc(e.ub)+' 最後修改於 '+esc(stamp(e.ut)):'')+'</div>':'')+
     '<div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':v.amt)+'" autocomplete="off" aria-label="金額">'+
     '<button type="button" class="z" data-zeros aria-label="補三個零">000</button></div>'+
     '<div class="preview" id="f-prev"></div>'+
     field('幣別','<div class="chips" id="f-curs">'+quick.map(c=>chip('cur',c,curNm(c),c===v.cur)).join('')+'</div>'+curSelect('f-cur',v.cur,'more'))+
-    field('項目','<input id="f-name" class="in" maxlength="40" placeholder="例如：一蘭拉麵" value="'+esc(v.name)+'" autocomplete="off">')+
+    field('項目','<input id="f-name" class="in" maxlength="40" placeholder="例如：一蘭拉麵" value="'+esc(v.name)+'" autocomplete="off">')+who+
     field('分類','<div class="chips">'+CATS.map(c=>chip('cat',c.k,c.ic+' '+c.nm,c.k===v.cat)).join('')+'</div>')+
     field('付款方式','<div class="chips">'+PAYS.map(p=>chip('pay',p.k,p.ic+' '+p.nm,p.k===v.pay)).join('')+'</div>')+
     field('日期','<input id="f-date" class="in" type="date" value="'+esc(v.date)+'">')+
@@ -469,9 +516,10 @@ function openEntry(e){
   if(!e){ const a=document.getElementById('f-amt'); if(a) a.focus() }
 }
 const val=id=>{ const x=document.getElementById(id); return x?x.value:'' };
-const picked=g=>{ const x=document.querySelector('.form [data-pick="'+g+'"].on'); return x?x.dataset.v:'' };
+const picked=g=>{ const x=document.querySelector('#sheetBody [data-pick="'+g+'"].on'); return x?x.dataset.v:'' };
 function updatePreview(){
   const el=document.getElementById('f-prev'); if(!el) return;
+  updateEach();
   const l=L(), c=val('f-cur'), a=parseAmt(val('f-amt'));
   if(c==='TWD'){ el.innerHTML=''; return }
   const r=rateOf(l,c)||AUTO.r[c]||0;
@@ -484,19 +532,33 @@ function saveEntry(){
   if(!(amt>0)){ toast('請先輸入金額'); document.getElementById('f-amt').focus(); return }
   const cur=val('f-cur');
   const rec={amt, cur, name:val('f-name').trim(), cat:picked('cat')||'other', pay:picked('pay')||'other', date:val('f-date')||todayStr(), note:val('f-note').trim(), u:Date.now()};
-  if(id){ const x=S.entries.find(z=>z.id===id); if(x) Object.assign(x,rec) }
-  else S.entries.push(Object.assign({id:uid(), lid:l.id, t:Date.now()},rec));
+  const sh=SH(l);
+  if(sh){
+    rec.by=picked('by')||sh.me; rec.sp=readSplit();
+    if(rec.sp.m==='eq' && !rec.sp.w.length){ toast('「分給誰」至少要選一個人'); return }
+    if(rec.sp.m==='amt'){
+      const sum=Object.values(rec.sp.a).reduce((a,b)=>a+b,0);
+      if(Math.abs(sum-amt)>0.005){ toast('分攤金額加起來要等於 '+fmtA(amt,cur)); return }
+    }
+    S.ui.lastBy=S.ui.lastBy||{}; S.ui.lastBy[l.id]=rec.by;
+  }
+  let saved;
+  if(id){ saved=S.entries.find(z=>z.id===id); if(saved) Object.assign(saved,rec) }
+  else { saved=Object.assign({id:uid(), lid:l.id, t:Date.now()},rec); S.entries.push(saved) }
   ensureRate(l,cur); l.u=Date.now();
   S.ui.lastCur=S.ui.lastCur||{}; S.ui.lastCur[l.id]=cur; S.ui.lastCat=rec.cat; S.ui.lastPay=rec.pay;
+  if(sh && saved) queue(l,saved);
   persist(); askPersist(); closeSheet(); render();
   toast((id?'已修改 ':'已記下 ')+fmtA(amt,cur));
   if(!rateOf(l,cur)) fetchAuto(true);
 }
 function delEntry(id){
   const i=S.entries.findIndex(x=>x.id===id); if(i<0) return;
-  const rm=S.entries.splice(i,1)[0];
+  const rm=S.entries.splice(i,1)[0], l=S.ledgers.find(x=>x.id===rm.lid);
+  if(SH(l)) queue(l,rm,true);
   persist(); closeSheet(); render();
-  toast('已刪除「'+(rm.name||(CAT[rm.cat]||CAT.other).nm)+'」','復原',()=>{ S.entries.push(rm); persist(); render(); toast('已復原') });
+  toast('已刪除「'+(rm.name||(CAT[rm.cat]||CAT.other).nm)+'」','復原',()=>{
+    rm.u=Date.now(); S.entries.push(rm); if(SH(l)) queue(l,rm); persist(); render(); toast('已復原') });
 }
 
 /* ================= 帳本 ================= */
@@ -515,11 +577,12 @@ function saveLedger(){
   if(start && end && end<start){ toast('結束日期早於開始日期'); return }
   l.name=val('s-name').trim()||l.name; l.main=val('s-main')||l.main; l.start=start; l.end=end; l.u=Date.now();
   ensureRate(l,l.main);
+  if(SH(l)){ SH(l).mu=Date.now(); scheduleSync() }
   persist(); render(); toast('帳本設定已儲存');
 }
 function deleteLedger(){
   const l=L(), n=entriesOf(l).length;
-  if(!confirm('刪除帳本「'+l.name+'」和裡面 '+n+' 筆記帳？\n刪除後無法復原（除非你有備份）。')) return;
+  if(!confirm(SH(l)?'從這支手機移除共用帳本「'+l.name+'」？\n試算表裡的資料不會被刪，之後可以再用邀請連結加入。':'刪除帳本「'+l.name+'」和裡面 '+n+' 筆記帳？\n刪除後無法復原（除非你有備份）。')) return;
   S.entries=S.entries.filter(e=>e.lid!==l.id); S.ledgers=S.ledgers.filter(x=>x.id!==l.id);
   S.cur=S.ledgers[0]?S.ledgers[0].id:null; TAB='list';
   persist(); render(); toast('已刪除帳本');
@@ -530,7 +593,7 @@ function setRate(input){
   if(input.value.trim()===''){ delete l.rates[c]; ensureRate(l,c); toast('改回自動匯率') }
   else if(v>0){ l.rates[c]={r:inv?1/v:v,src:'manual',t:Date.now()}; toast('匯率已更新') }
   else { toast('匯率格式不對'); return }
-  l.u=Date.now(); persist(); render();
+  l.u=Date.now(); persist(); render(); if(SH(l)) scheduleSync();
 }
 async function refreshRates(){
   toast('抓取今日匯率…');
@@ -539,7 +602,7 @@ async function refreshRates(){
   const l=L(); let n=0;
   const need=new Set([l.main,...entriesOf(l).map(e=>e.cur),...Object.keys(l.rates)]);
   need.forEach(c=>{ if(c==='TWD'||!AUTO.r[c]) return; const x=l.rates[c]; if(x&&x.src==='manual') return; l.rates[c]={r:AUTO.r[c],src:'auto',t:AUTO.t}; n++ });
-  l.u=Date.now(); persist(); render(); toast('已更新 '+n+' 種幣別');
+  l.u=Date.now(); persist(); render(); toast('已更新 '+n+' 種幣別'); if(SH(l)) scheduleSync();
 }
 async function fetchAuto(fill){
   try{
@@ -555,6 +618,350 @@ async function fetchAuto(fill){
     }
     return true;
   }catch(e){ return false }
+}
+
+/* ================= 旅伴共用 =================
+   資料存在建立者自己的 Google 試算表（apps-script/Code.gs 部署成網頁應用程式）。
+   每支手機先存本機、排進 share.q，有網路就整批送出，再用試算表回傳的完整內容取代本機這本帳本。
+   身分是加入時自己選的名字，記在這支手機，之後每次新增、修改、刪除都會用這個名字記到試算表的「紀錄」。 */
+const AVS=['🐭','🐮','🐯','🐰','🐲','🐍','🐴','🐑','🐵','🐔','🐶','🐷',
+  '🐱','🐼','🐨','🦊','🐻','🐸','🐧','🦁','🐹','🦄','🐙','🐳','🦉','🐢','🦒','🐘','🦔','🐥'];
+const SH=l=>(l&&l.share)||null;
+const mems=l=>SH(l)?SH(l).members:[];
+function avOf(l,n){ const m=mems(l).find(p=>p.n===n); return '<span class="av">'+esc(m&&m.a||'🙂')+'</span>' }
+const whoH=(l,n)=>avOf(l,n)+esc(n);
+function stamp(t){ if(!t) return ''; const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes()) }
+function ago(t){ const s=(Date.now()-t)/1000; return s<60?'剛剛':s<3600?Math.floor(s/60)+' 分鐘前':stamp(t) }
+function syncText(l){
+  const sh=SH(l); if(!sh) return '';
+  const n=Object.keys(sh.q).length;
+  if(sh.err==='offline') return '沒有網路'+(n?'・'+n+' 筆待上傳':'');
+  if(sh.err==='code') return '邀請代碼不對';
+  if(sh.err==='notset') return '試算表還沒設定';
+  if(sh.err) return '同步失敗'+(n?'・'+n+' 筆待上傳':'');
+  if(n) return n+' 筆待上傳';
+  return sh.at?'已同步 '+ago(sh.at):'同步中…';
+}
+
+/* ---- 分攤與結算 ---- */
+function cleanSplit(s){
+  if(s && s.m==='amt' && s.a && typeof s.a==='object'){ const a={}; Object.keys(s.a).forEach(n=>{ const v=+s.a[n]; if(n && v>0) a[n]=v }); return {m:'amt',a} }
+  return {m:'eq',w:Array.isArray(s&&s.w)?s.w.map(String).filter(Boolean):[]};
+}
+function shares(e){ /* {名字: 原幣金額} */
+  const s=e.sp||{}, o={};
+  if(s.m==='amt'){ Object.keys(s.a||{}).forEach(n=>{ if(s.a[n]>0) o[n]=+s.a[n] }); return o }
+  const w=s.w&&s.w.length?s.w:(e.by?[e.by]:[]);
+  w.forEach(n=>{ o[n]=(o[n]||0)+e.amt/w.length });
+  return o;
+}
+function splitText(e){
+  const s=e.sp||{};
+  if(s.m==='amt') return Object.keys(s.a||{}).map(n=>n+' '+s.a[n]).join('、');
+  return (s.w||[]).join('、');
+}
+function splitLabel(e,l){
+  const s=e.sp||{};
+  if(s.m==='amt') return '各付不同金額';
+  const w=s.w||[];
+  if(w.length===1) return w[0]===e.by?'自己的':'算 '+w[0]+' 的';
+  return w.length && w.length===mems(l).length && w.every(n=>mems(l).some(p=>p.n===n))?'大家平分':w.length+' 人平分';
+}
+function balances(l){
+  const B={}, add=n=>B[n]=B[n]||{paid:0,share:0};
+  mems(l).forEach(p=>add(p.n));
+  let miss=0;
+  entriesOf(l).forEach(e=>{
+    const r=rateOf(l,e.cur); if(!r){ miss++; return }
+    if(e.by){ add(e.by); B[e.by].paid+=e.amt*r }
+    const s=shares(e); Object.keys(s).forEach(n=>{ add(n); B[n].share+=s[n]*r });
+  });
+  return {B,miss};
+}
+/* 最少轉帳：欠最多的先還給被欠最多的 */
+function settle(B){
+  const pos=[],neg=[];
+  Object.keys(B).forEach(n=>{ const v=B[n].paid-B[n].share; if(v>0.5) pos.push({n,v}); else if(v<-0.5) neg.push({n,v:-v}) });
+  pos.sort((a,b)=>b.v-a.v); neg.sort((a,b)=>b.v-a.v);
+  const out=[]; let i=0,j=0;
+  while(i<neg.length && j<pos.length){
+    const x=Math.min(neg[i].v,pos[j].v);
+    out.push({from:neg[i].n,to:pos[j].n,v:x});
+    neg[i].v-=x; pos[j].v-=x;
+    if(neg[i].v<0.5) i++;
+    if(pos[j].v<0.5) j++;
+  }
+  return out;
+}
+function renderSettle(){
+  const l=L(), {B,miss}=balances(l), xs=settle(B);
+  const c=S.ui.setCur===l.main && rateOf(l,l.main)?l.main:'TWD', r=rateOf(l,c)||1;
+  const show=v=>fmtA(ZERO.has(c)?Math.round(v/r):Math.round(v/r*100)/100,c);
+  let h='<div class="chips scroll">'+chip('setcur','TWD','用台幣結算',c==='TWD')+(l.main!=='TWD'?chip('setcur',l.main,'用'+curNm(l.main)+'結算',c===l.main):'')+'</div>';
+  h+='<div class="panel"><div class="head"><h2>誰該給誰</h2><span class="cnt">'+(xs.length?xs.length+' 筆轉帳':'')+'</span></div>'+
+    (xs.length?xs.map(x=>'<div class="xfer"><span>'+whoH(l,x.from)+'<i>→</i>'+whoH(l,x.to)+'</span><b>'+show(x.v)+'</b></div>').join('')
+      :'<div class="note">'+(entriesOf(l).length?'目前大家打平，不用轉帳。':'還沒有記帳。')+'</div>')+
+    (miss?'<div class="note">有 <b>'+miss+' 筆</b>還沒有匯率，沒算進去。到「設定」填匯率就會算進來。</div>':'')+'</div>';
+  const names=Object.keys(B);
+  if(names.length) h+='<div class="panel"><div class="head"><h2>每個人</h2><span class="cnt">先付・該分攤</span></div>'+names.map(n=>{
+    const b=B[n], net=b.paid-b.share;
+    return '<div class="kv2"><b>'+whoH(l,n)+'</b><span class="'+(net>0.5?'pos':net<-0.5?'neg':'')+'">'+
+      (net>0.5?'應收 '+show(net):net<-0.5?'應付 '+show(-net):'打平')+'<small>先付 '+show(b.paid)+'・分攤 '+show(b.share)+'</small></span></div>';
+  }).join('')+'</div>';
+  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算，外幣用這本帳本的匯率換成台幣（大家共用同一組匯率）。「誰該給誰」是轉帳次數最少的還法。</p></div></div>';
+  return h;
+}
+
+/* ---- 記帳表單裡的分攤 ---- */
+function splitHTML(l,sp){
+  const ms=mems(l), mode=sp.m==='amt'?'amt':'eq';
+  let h='<div class="chips" style="margin-bottom:9px">'+chip('spm','eq','平分',mode==='eq')+chip('spm','amt','各付不同金額',mode==='amt')+'</div>';
+  if(mode==='eq'){
+    const w=new Set(sp.w||[]), names=ms.map(p=>p.n).concat([...w].filter(n=>!ms.some(p=>p.n===n)));
+    h+='<div class="chips">'+names.map(n=>'<button type="button" class="chip'+(w.has(n)?' on':'')+'" data-spw="'+esc(n)+'">'+avOf(l,n)+' '+esc(n)+'</button>').join('')+'</div>';
+  }else{
+    const a=sp.a||{}, names=ms.map(p=>p.n).concat(Object.keys(a).filter(n=>!ms.some(p=>p.n===n)));
+    h+=names.map(n=>'<div class="sp-row"><span>'+whoH(l,n)+'</span><input class="in" inputmode="decimal" data-spa="'+esc(n)+'" value="'+(a[n]!=null?a[n]:'')+'" placeholder="0" aria-label="'+esc(n)+'分攤金額"></div>').join('');
+  }
+  return h+'<div class="preview" id="f-each" style="margin-bottom:0"></div>';
+}
+function readSplit(){
+  if(picked('spm')==='amt'){
+    const a={}; document.querySelectorAll('[data-spa]').forEach(i=>{ const v=parseAmt(i.value); if(v>0) a[i.dataset.spa]=v });
+    return {m:'amt',a};
+  }
+  return {m:'eq',w:[...document.querySelectorAll('[data-spw].on')].map(b=>b.dataset.spw)};
+}
+function updateEach(){
+  const el=document.getElementById('f-each'); if(!el) return;
+  const amt=parseAmt(val('f-amt')), c=val('f-cur'), sp=readSplit();
+  if(sp.m==='eq'){
+    const n=sp.w.length;
+    el.innerHTML=!n?'<span class="miss">至少選一個人</span>':amt>0?n+' 人平分，每人 '+fmtA(Math.round(amt/n*100)/100,c):n+' 人平分';
+  }else{
+    const sum=Object.values(sp.a).reduce((a,b)=>a+b,0), d=(amt>0?amt:0)-sum;
+    el.innerHTML=Math.abs(d)<=0.005?'✓ 剛好 '+fmtA(sum,c):'<span class="miss">'+(d>0?'還差 '+fmtA(d,c):'多了 '+fmtA(-d,c))+'</span>';
+  }
+}
+
+/* ---- 頭貼 ---- */
+function avGrid(sel){
+  return '<div class="avgrid" id="avgrid"><div class="avsep">十二生肖</div>'+AVS.slice(0,12).map(a=>avBtn(a,sel)).join('')+
+    '<div class="avsep">更多動物</div>'+AVS.slice(12).map(a=>avBtn(a,sel)).join('')+'</div>';
+}
+const avBtn=(a,sel)=>'<button type="button" class="avb'+(a===sel?' on':'')+'" data-av="'+a+'" aria-label="頭貼 '+a+'">'+a+'</button>';
+function pickAv(a){ document.querySelectorAll('#avgrid [data-av]').forEach(b=>b.classList.toggle('on',b.dataset.av===a)) }
+function pickedAv(){ const b=document.querySelector('#avgrid .avb.on'); return b?b.dataset.av:'' }
+function myAvSheet(){
+  const l=L(), sh=SH(l), me=mems(l).find(p=>p.n===sh.me);
+  openSheet('<div class="sh-t">換頭貼</div>'+avGrid(me&&me.a||''),'<button class="btn" data-close>取消</button><button class="btn primary" data-av-save>儲存</button>');
+}
+function saveMyAv(){
+  const l=L(), sh=SH(l), a=pickedAv(); if(!a){ toast('請選一個頭貼'); return }
+  const me=sh.members.find(p=>p.n===sh.me);
+  if(me) me.a=a; else sh.members.push({n:sh.me,a});
+  S.ui.myAv=a; sh.mu=Date.now(); persist(); closeSheet(); render(); scheduleSync(); toast('頭貼已更換');
+}
+
+/* ---- 同步 ---- */
+let syncT=0, syncing=false, syncAgain=false;
+function scheduleSync(ms){ clearTimeout(syncT); syncT=setTimeout(syncAll,ms==null?400:ms) }
+async function api(sh,body){
+  const ctl=typeof AbortController==='function'?new AbortController():null, tm=setTimeout(()=>{ if(ctl) ctl.abort() },25000);
+  try{
+    /* 不加 Content-Type（瀏覽器用 text/plain），Apps Script 才不需要跨網域預檢 */
+    const res=await fetch(sh.url,{method:'POST',body:JSON.stringify(Object.assign({k:sh.k,who:sh.me},body)),signal:ctl?ctl.signal:undefined});
+    return await res.json();
+  }finally{ clearTimeout(tm) }
+}
+function metaOf(l){ const sh=SH(l); return {name:l.name,main:l.main,start:l.start,end:l.end,members:sh.members,rates:l.rates,u:sh.mu||0} }
+const strip=e=>{ const x=Object.assign({},e); delete x.lid; return x };
+function queue(l,e,del){
+  const sh=SH(l); if(!sh) return;
+  const x=strip(e); if(del){ x.del=true; x.u=Date.now() }
+  sh.q[x.id]=x; scheduleSync();
+}
+async function syncAll(){
+  if(syncing){ syncAgain=true; return }
+  syncing=true;
+  try{ for(const l of S.ledgers.filter(SH)) await syncOne(l) }
+  finally{ syncing=false; if(syncAgain){ syncAgain=false; scheduleSync(0) } }
+}
+async function syncOne(l){
+  const sh=SH(l), sent=Object.values(sh.q).map(x=>Object.assign({},x)), mu=sh.mu||0;
+  let res=null;
+  try{ res=await api(sh,{op:'sync',ops:sent,meta:metaOf(l)}) }catch(e){ res={ok:false,err:'offline'} }
+  if(!S.ledgers.includes(l) || l.share!==sh) return false;
+  if(!res || !res.ok){ sh.err=(res&&res.err)||'bad'; persist(false); refresh(); return false }
+  sh.err='';
+  sent.forEach(x=>{ const q=sh.q[x.id]; if(q && q.u===x.u) delete sh.q[x.id] });
+  applyState(l,res,mu);
+  sh.at=Date.now(); persist(false); refresh();
+  return true;
+}
+const betterRate=(o,r)=>!o || (r.src==='manual'&&o.src!=='manual') || (r.src===o.src && (+r.t||0)>(+o.t||0));
+function applyState(l,res,mu){
+  const sh=SH(l), m=res.meta||{};
+  if((sh.mu||0)<=mu){ /* 送出之後本機沒有再改帳本設定，才用試算表的 */
+    if(m.u){ if(m.name) l.name=String(m.name); if(CUR[m.main]) l.main=m.main; l.start=m.start||''; l.end=m.end||''; sh.mu=+m.u }
+    if(Array.isArray(m.members) && m.members.length) sh.members=m.members.filter(p=>p&&p.n).map(p=>({n:String(p.n),a:String(p.a||'')}));
+  }
+  Object.keys(m.rates||{}).forEach(c=>{ const r=m.rates[c]; if(CUR[c] && r && +r.r>0 && betterRate(l.rates[c],r)) l.rates[c]={r:+r.r,src:r.src==='manual'?'manual':'auto',t:+r.t||0} });
+  const list=(res.entries||[]).map(x=>cleanEntry(Object.assign({},x,{lid:l.id}))).filter(Boolean);
+  Object.values(sh.q).forEach(x=>{ /* 還沒送到的本機修改蓋在最上面 */
+    const i=list.findIndex(e=>e.id===x.id);
+    if(x.del){ if(i>=0) list.splice(i,1); return }
+    const e=cleanEntry(Object.assign({},x,{lid:l.id})); if(!e) return;
+    if(i>=0) list[i]=Object.assign(list[i],e,{cb:list[i].cb,ct:list[i].ct}); else list.push(e);
+  });
+  S.entries=S.entries.filter(e=>e.lid!==l.id).concat(list);
+  sh.log=Array.isArray(res.log)?res.log.slice(0,80):[];
+}
+function refresh(){
+  const a=document.activeElement;
+  if(sheetOpen() || (a && a.closest && a.closest('#view') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) renderHead(); else render();
+}
+
+/* ---- 開始共用（建立的人） ---- */
+const SETUP_URL='https://github.com/AlanChiangg/travel-ledger/blob/main/apps-script/README.md';
+function shareSheet(){
+  const l=L(), n=entriesOf(l).length;
+  openSheet('<div class="sh-t">和旅伴共用「'+esc(l.name)+'」</div>'+
+    '<div class="note" style="padding:0 0 12px">先照<a href="'+SETUP_URL+'" target="_blank" rel="noopener">設定步驟</a>在你的 Google 試算表部署好，把拿到的網址貼在下面。</div>'+
+    field('Apps Script 網址','<input id="sh-url" class="in" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">')+
+    field('你的名字','<input id="sh-me" class="in" maxlength="20" value="'+esc(S.ui.myName||'')+'" placeholder="例如：Alan" autocomplete="off">')+
+    field('你的頭貼',avGrid(S.ui.myAv||'🐯'))+
+    field('旅伴（一行一個名字，之後也可以再加）','<textarea id="sh-mem" class="in" rows="4" placeholder="小明&#10;小華"></textarea>')+
+    (n?'<div class="note" style="padding:0">這本帳本現有 <b>'+n+' 筆</b>會一起上傳，先當作你付、大家平分，之後可以一筆一筆改。</div>':''),
+    '<button class="btn" data-close>取消</button><button class="btn primary" data-share-go>開始共用</button>');
+}
+function randCode(){
+  const a=new Uint8Array(12); (window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256)}).getRandomValues(a);
+  return [...a].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+}
+const splitNames=s=>[...new Set(String(s).split(/[\n,，、]+/).map(x=>x.trim().slice(0,20)).filter(Boolean))];
+async function shareGo(btn){
+  const l=L(), url=val('sh-url').trim(), me=val('sh-me').trim().slice(0,20), a=pickedAv()||'🙂';
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){ toast('網址要長得像 https://script.google.com/macros/s/…/exec'); return }
+  if(!me){ toast('請填你的名字'); return }
+  const members=[{n:me,a}].concat(splitNames(val('sh-mem')).filter(n=>n!==me).map(n=>({n,a:''})));
+  const sh={url,k:randCode(),me,members,q:{},mu:Date.now(),at:0,log:[],err:''}, now=Date.now();
+  const ops=entriesOf(l).map(e=>Object.assign(strip(e),{by:e.by||me,sp:e.sp&&(e.sp.w||[]).length?e.sp:{m:'eq',w:members.map(p=>p.n)},u:now}));
+  btn.disabled=true; btn.textContent='連線中…';
+  let res=null;
+  try{ res=await api(sh,{op:'create',ops,meta:{name:l.name,main:l.main,start:l.start,end:l.end,members,rates:l.rates,u:sh.mu}}) }catch(e){}
+  btn.disabled=false; btn.textContent='開始共用';
+  if(!res){ toast('連不上試算表：確認網址，部署時存取權要選「所有人」'); return }
+  if(!res.ok){ toast(res.err==='code'?'這個試算表已經設定過了，請用當初的邀請連結加入':'試算表回應錯誤，請確認貼的是部署後的網址'); return }
+  l.share=sh; S.ui.myName=me; S.ui.myAv=a;
+  applyState(l,res,sh.mu); sh.at=Date.now(); l.u=Date.now();
+  persist(); render(); inviteSheet(true);
+}
+
+/* ---- 邀請連結 ---- */
+const b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function inviteLink(l){ const sh=SH(l); return location.origin+location.pathname+'#join='+b64(JSON.stringify({u:sh.url,k:sh.k,n:l.name})) }
+function readJoin(s){
+  const m=/join=([\w-]+)/.exec(String(s||'')); if(!m) return null;
+  try{
+    const t=m[1].replace(/-/g,'+').replace(/_/g,'/'), j=JSON.parse(decodeURIComponent(escape(atob(t+'==='.slice((t.length+3)%4)))));
+    return j && typeof j.u==='string' && /^https:\/\/script\.google(usercontent)?\.com\//.test(j.u) && typeof j.k==='string' ? j : null;
+  }catch(e){ return null }
+}
+function inviteSheet(fresh){
+  const l=L(), link=inviteLink(l);
+  openSheet('<div class="sh-t">'+(fresh?'✓ 已開始共用，邀請旅伴':'邀請旅伴')+'</div>'+
+    '<div class="note" style="padding:0 0 12px"><p>把這個連結傳到旅伴的 LINE 群組。點開後選自己的名字和頭貼就能一起記帳，名字只要選一次。</p>'+
+    '<p><b>拿到連結的人都能看和修改這本帳本</b>，不要貼到公開的地方。</p></div>'+
+    '<div class="linkbox">'+esc(link)+'</div>'+
+    '<div class="acts" style="margin-top:12px"><button class="btn primary" data-share-link>分享到 LINE…</button><button class="btn" data-copy-link>複製連結</button></div>',
+    '<button class="back" data-close>‹ 返回</button>');
+}
+async function copyLink(){
+  const link=inviteLink(L());
+  try{ await navigator.clipboard.writeText(link); toast('已複製邀請連結') }
+  catch(e){ const t=document.createElement('textarea'); t.value=link; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); toast('已複製邀請連結') }catch(x){ toast('請長按連結自己複製') } t.remove() }
+}
+async function shareLink(){
+  const l=L(), text='一起記「'+l.name+'」的帳：點連結、選你的名字就好\n'+inviteLink(l);
+  if(navigator.share){ try{ await navigator.share({text}); return }catch(e){ if(e && e.name==='AbortError') return } }
+  location.href='https://line.me/R/share?text='+encodeURIComponent(text);
+}
+
+/* ---- 加入（旅伴） ---- */
+function joinPanel(){
+  return '<div class="panel"><div class="head"><h2>👥 旅伴邀請你一起記帳？</h2></div><div class="note">直接點旅伴傳來的邀請連結，或把連結貼進來。</div>'+
+    '<div class="acts pad"><button class="btn" data-join-open>貼上邀請連結</button></div></div>';
+}
+function joinPasteSheet(){
+  openSheet('<div class="sh-t">加入旅伴的帳本</div>'+field('邀請連結','<textarea id="j-link" class="in" rows="3" placeholder="https://alanchiangg.github.io/travel-ledger/#join=…" autocapitalize="off" spellcheck="false"></textarea>'),
+    '<button class="btn" data-close>取消</button><button class="btn primary" data-join-paste>下一步</button>');
+}
+let JOIN=null;
+async function startJoin(j){
+  const have=S.ledgers.find(l=>SH(l) && SH(l).url===j.u);
+  if(have){ S.cur=have.id; TAB='list'; persist(false); if(sheetOpen()) closeSheet(); render(); toast('已經加入「'+have.name+'」了'); scheduleSync(0); return }
+  JOIN={j,st:null};
+  openSheet('<div class="sh-t">加入「'+esc(j.n||'共用帳本')+'」</div><div class="note" style="padding:0" id="join-st">讀取中…</div>','<button class="btn" data-close>取消</button>');
+  let res=null;
+  try{ res=await api({url:j.u,k:j.k,me:''},{op:'sync'}) }catch(e){}
+  if(!JOIN || JOIN.j!==j) return;
+  const st=document.getElementById('join-st'); if(!st) return;
+  if(!res || !res.ok){ st.textContent=res&&res.err==='code'?'邀請連結的代碼不對，請跟建立帳本的人要新的連結。':'連不上，請確認有網路，再點一次邀請連結。'; return }
+  JOIN.st=res; renderJoin();
+}
+function renderJoin(){
+  const m=JOIN.st.meta||{}, ms=Array.isArray(m.members)?m.members:[];
+  const sug=S.ui.myName&&ms.some(p=>p.n===S.ui.myName)?S.ui.myName:'';
+  const sel=ms.find(p=>p.n===sug);
+  openSheet('<div class="sh-t">加入「'+esc(m.name||JOIN.j.n||'共用帳本')+'」</div>'+
+    (isStandalone()?'':'<div class="banner" style="margin-bottom:14px"><span>📲 打算加入主畫面的話，先加入主畫面，再從主畫面 App 的「設定 → 加入旅伴的帳本」貼上這個連結，兩邊的資料是分開的。</span></div>')+
+    field('你是誰？（選一次就會記住）','<div class="chips">'+ms.map(p=>'<button type="button" class="chip'+(p.n===sug?' on':'')+'" data-pick="jme" data-v="'+esc(p.n)+'" data-a="'+esc(p.a||'')+'">'+esc(p.a||'🙂')+' '+esc(p.n)+'</button>').join('')+'</div>'+
+      '<input id="j-new" class="in" style="margin-top:9px" maxlength="20" placeholder="名單上沒有你？輸入名字" autocomplete="off">')+
+    field('選一個頭貼',avGrid(sel&&sel.a||S.ui.myAv||'')),
+    '<button class="btn" data-close>取消</button><button class="btn primary" data-join-go>加入</button>');
+}
+function joinGo(){
+  if(!JOIN || !JOIN.st) return;
+  const me=(val('j-new').trim()||picked('jme')).slice(0,20), a=pickedAv();
+  if(!me){ toast('請選你的名字，或輸入名字'); return }
+  if(!a){ toast('請選一個頭貼'); return }
+  const st=JOIN.st, m=st.meta||{}, j=JOIN.j;
+  const members=(Array.isArray(m.members)?m.members:[]).filter(p=>p&&p.n).map(p=>({n:String(p.n),a:p.n===me?a:String(p.a||'')}));
+  if(!members.some(p=>p.n===me)) members.push({n:me,a});
+  const l={id:uid(),name:m.name||j.n||'共用帳本',main:CUR[m.main]?m.main:'VND',start:m.start||'',end:m.end||'',rates:{},u:Date.now(),
+    share:{url:j.u,k:j.k,me,members,q:{},mu:Date.now(),at:Date.now(),log:[],err:''}};
+  applyState(l,st,-1);
+  S.ledgers.push(l); S.cur=l.id; S.ui.myName=me; S.ui.myAv=a; TAB='list'; S.ui.tab=TAB; FILTER='all'; JOIN=null;
+  persist(); closeSheet(); render(); toast('已加入「'+l.name+'」'); scheduleSync(0);
+}
+
+/* ---- 設定頁 ---- */
+function sharePanel(l){
+  const sh=SH(l);
+  let h='<div class="panel"><div class="head"><h2>👥 旅伴共用</h2><span class="cnt">'+esc(syncText(l))+'</span></div>'+
+    '<div class="kv2"><b>我是</b><span>'+whoH(l,sh.me)+'</span></div>'+
+    '<div class="mems">'+sh.members.map(p=>'<span class="mem'+(p.n===sh.me?' me':'')+'">'+whoH(l,p.n)+'</span>').join('')+'</div>'+
+    '<div class="addrow"><input id="mem-new" class="in" maxlength="20" placeholder="新增旅伴名字" autocomplete="off"><button class="btn" data-add-mem>加入</button></div>'+
+    '<div class="acts pad"><button class="btn primary" data-invite>邀請旅伴</button><button class="btn" data-my-av>換我的頭貼</button><button class="btn" data-sync-now>立即同步</button></div>'+
+    '<div class="note">資料存在建立者的 Google 試算表。每次新增、修改、刪除都會記下是誰、什麼時間、改了什麼。沒網路時先存在手機，有網路會自動上傳。</div>'+
+    '<div class="acts pad"><button class="btn danger" data-share-stop>停止同步（只留在這支手機）</button></div></div>';
+  const log=sh.log||[];
+  h+='<div class="panel"><div class="head"><h2>編輯紀錄</h2><span class="cnt">最近 '+log.length+' 筆</span></div>'+
+    (log.length?log.map(x=>'<div class="logr">'+whoH(l,x.who)+' '+esc(x.act)+' '+esc(x.name)+'<em>'+esc(stamp(x.t))+'</em>'+(x.d?'<small>'+esc(x.d)+'</small>':'')+'</div>').join('')
+      :'<div class="note">還沒有紀錄。完整紀錄在試算表的「紀錄」分頁。</div>')+'</div>';
+  return h;
+}
+function addMember(){
+  const l=L(), sh=SH(l), n=val('mem-new').trim().slice(0,20);
+  if(!n) return;
+  if(sh.members.some(p=>p.n===n)){ toast(n+' 已經在名單上'); return }
+  sh.members.push({n,a:''}); sh.mu=Date.now(); persist(); render(); scheduleSync(); toast('已加入 '+n);
+}
+function stopShare(){
+  const l=L();
+  if(!confirm('停止同步「'+l.name+'」？\n之後這本帳本只留在這支手機，別人的修改不會再進來。試算表裡的資料不會被刪。')) return;
+  delete l.share; if(TAB==='settle') TAB='list'; persist(); render(); toast('已停止同步');
 }
 
 /* ================= 匯出・還原 ================= */
@@ -575,10 +982,12 @@ async function shareFile(blob,name,type){
 }
 function exportCSV(){
   const l=L();
-  const rows=[['日期','項目','分類','付款方式','幣別','金額','匯率（台幣）','約合台幣','備註']];
+  const sh=SH(l);
+  const rows=[['日期','項目','分類','付款方式','幣別','金額','匯率（台幣）','約合台幣','備註'].concat(sh?['誰先付','分給誰','建立者','最後修改者']:[])];
   entriesOf(l).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.t-b.t).forEach(e=>{
     const r=rateOf(l,e.cur);
-    rows.push([e.date,e.name,(CAT[e.cat]||CAT.other).nm,(PAY[e.pay]||PAY.other).nm,e.cur,e.amt,r||'',r?Math.round(e.amt*r):'',e.note]);
+    rows.push([e.date,e.name,(CAT[e.cat]||CAT.other).nm,(PAY[e.pay]||PAY.other).nm,e.cur,e.amt,r||'',r?Math.round(e.amt*r):'',e.note]
+      .concat(sh?[e.by||'',splitText(e),e.cb||'',e.ub||'']:[]));
   });
   rows.push([]); rows.push(['合計','','','','','','',Math.round(totals(entriesOf(l),l).sum),'']);
   const csv='﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
@@ -592,12 +1001,18 @@ async function exportJSON(){
 function cleanEntry(x){
   if(!x || typeof x.id!=='string' || typeof x.lid!=='string' || !(+x.amt>0) || !CUR[x.cur] || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null;
   return {id:x.id,lid:x.lid,amt:+x.amt,cur:x.cur,name:String(x.name||''),cat:CAT[x.cat]?x.cat:'other',pay:PAY[x.pay]?x.pay:'other',
-          date:x.date,note:String(x.note||''),t:+x.t||Date.now(),u:+x.u||0};
+          date:x.date,note:String(x.note||''),t:+x.t||Date.now(),u:+x.u||0,
+          by:String(x.by||''),sp:cleanSplit(x.sp),cb:String(x.cb||''),ct:+x.ct||0,ub:String(x.ub||''),ut:+x.ut||0};
 }
 function cleanLedger(x){
   if(!x || typeof x.id!=='string') return null;
   const rates={}; Object.keys(x.rates||{}).forEach(c=>{ const r=x.rates[c]; if(CUR[c] && r && +r.r>0) rates[c]={r:+r.r,src:r.src==='manual'?'manual':'auto',t:+r.t||0} });
-  return {id:x.id,name:String(x.name||'帳本'),main:CUR[x.main]?x.main:'JPY',start:String(x.start||''),end:String(x.end||''),rates,u:+x.u||0};
+  const o={id:x.id,name:String(x.name||'帳本'),main:CUR[x.main]?x.main:'JPY',start:String(x.start||''),end:String(x.end||''),rates,u:+x.u||0};
+  const s=x.share;
+  if(s && typeof s.url==='string' && typeof s.k==='string' && typeof s.me==='string')
+    o.share={url:s.url,k:s.k,me:s.me,members:Array.isArray(s.members)?s.members.filter(p=>p&&p.n).map(p=>({n:String(p.n),a:String(p.a||'')})):[],
+      q:s.q&&typeof s.q==='object'?s.q:{},mu:+s.mu||0,at:0,log:[],err:''};
+  return o;
 }
 function importFile(file){
   const rd=new FileReader();
@@ -669,10 +1084,28 @@ document.addEventListener('click',e=>{
   if(x=T('[data-pick]')){
     const g=x.dataset.pick, v=x.dataset.v;
     if(g==='filter'){ FILTER=v; render(); return }
+    if(g==='setcur'){ S.ui.setCur=v; persist(false); render(); return }
+    if(g==='spm'){ const cur=readSplit(); if(cur.m!==v) document.getElementById('f-split').innerHTML=splitHTML(L(),v==='amt'?{m:'amt',a:{}}:{m:'eq',w:mems(L()).map(p=>p.n)}); updateEach(); return }
     x.parentNode.querySelectorAll('[data-pick="'+g+'"]').forEach(c=>c.classList.toggle('on',c===x));
+    if(g==='jme'){ const n=document.getElementById('j-new'); if(n) n.value=''; const a=x.dataset.a; if(a) pickAv(a); return }
     if(g==='cur'){ document.getElementById('f-cur').value=v; updatePreview() }
     return;
   }
+  if(x=T('[data-spw]')){ x.classList.toggle('on'); updateEach(); return }
+  if(x=T('[data-av]')){ pickAv(x.dataset.av); return }
+  if(T('[data-share-start]')){ shareSheet(); return }
+  if(x=T('[data-share-go]')){ shareGo(x); return }
+  if(T('[data-invite]')){ inviteSheet(); return }
+  if(T('[data-share-link]')){ shareLink(); return }
+  if(T('[data-copy-link]')){ copyLink(); return }
+  if(T('[data-sync-now]')){ toast('同步中…'); syncAll().then(()=>{ const sh=SH(L()); toast(sh&&!sh.err?'已同步':'同步失敗：'+syncText(L())) }); return }
+  if(T('[data-share-stop]')){ stopShare(); return }
+  if(T('[data-add-mem]')){ addMember(); return }
+  if(T('[data-my-av]')){ myAvSheet(); return }
+  if(T('[data-av-save]')){ saveMyAv(); return }
+  if(T('[data-join-open]')){ joinPasteSheet(); return }
+  if(T('[data-join-paste]')){ const j=readJoin(val('j-link')); if(!j){ toast('這不是邀請連結，請貼上完整的連結'); return } startJoin(j); return }
+  if(T('[data-join-go]')){ joinGo(); return }
   if(T('[data-zeros]')){ const a=document.getElementById('f-amt'); a.value=(a.value||'')+'000'; updatePreview(); a.focus(); return }
   if(T('[data-save]')){ saveEntry(); return }
   if(x=T('[data-del]')){ delEntry(x.dataset.del); return }
@@ -696,7 +1129,7 @@ document.addEventListener('click',e=>{
   if(T('[data-hide-install]')){ S.ui.hideInstall=1; persist(false); render(); return }
   if(T('[data-close]') || e.target.id==='sheet') closeSheet();
 });
-document.addEventListener('input',e=>{ if(e.target.id==='f-amt') updatePreview() });
+document.addEventListener('input',e=>{ if(e.target.id==='f-amt') updatePreview(); else if(e.target.dataset && e.target.dataset.spa!=null) updateEach(); else if(e.target.id==='j-new') document.querySelectorAll('[data-pick="jme"]').forEach(c=>c.classList.remove('on')) });
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='f-cur'){
@@ -711,12 +1144,21 @@ document.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && sheetOpen()) closeSheet();
   if(e.key==='Enter' && e.target.id==='f-amt'){ e.preventDefault(); saveEntry() }
+  if(e.key==='Enter' && e.target.id==='mem-new'){ e.preventDefault(); addMember() }
 });
 
 /* ================= 啟動 ================= */
-if(!['list','stats','set'].includes(TAB)) TAB='list';
+if(!['list','settle','stats','set'].includes(TAB)) TAB='list';
 render();
 if(Date.now()-AUTO.t>12*3600e3) fetchAuto(true);
+/* 共用帳本：打開、回到畫面、恢復網路時同步，畫面開著時每 45 秒同步一次 */
+if(S.ledgers.some(SH)) scheduleSync(0);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.ledgers.some(SH)) scheduleSync(0) });
+window.addEventListener('online',()=>{ if(S.ledgers.some(SH)) scheduleSync(0) });
+setInterval(()=>{ if(document.visibilityState==='visible' && S.ledgers.some(SH)) syncAll() },45000);
+/* 邀請連結 #join=…（在 LINE 裡先讓 a2hs.js 帶到 Safari，網址要保留 #join） */
+(()=>{ const j=readJoin(location.hash); if(!j || /\bLine\//i.test(navigator.userAgent)) return;
+  history.replaceState(null,'',location.pathname+location.search); startJoin(j) })();
 if(typeof navigator!=='undefined' && 'serviceWorker' in navigator && location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
