@@ -228,6 +228,8 @@
   .mem{display:inline-flex;align-items:center;border:1px solid var(--rule);background:var(--card);border-radius:999px;padding:4px 11px 4px 5px;font-size:13.5px}
   .memx{appearance:none;border:0;background:none;color:var(--red);font-size:13px;padding:2px 0 2px 8px;margin-left:2px;cursor:pointer}
   .chip.taken{opacity:.55}
+  .chip.taken.ask{opacity:1;border-color:var(--red)}
+  .chip.taken.ask small{color:var(--red);font-weight:700}
   .chip small{font-size:11px;margin-left:5px;color:var(--muted)}
   .mem.me{border-color:var(--teal);background:var(--teal-soft);font-weight:600}
   .addrow{display:flex;gap:8px;padding:12px 15px;border-bottom:1px solid var(--line)}
@@ -1430,7 +1432,8 @@ document.addEventListener('click',e=>{
     if(g==='setcur'){ S.ui.setCur=v; persist(false); render(); return }
     if(g==='spm'){ const cur=readSplit(); if(cur.m!==v) document.getElementById('f-split').innerHTML=splitHTML(L(),v==='amt'?{m:'amt',a:{}}:{m:'eq',w:mems(L()).map(p=>p.n)}); updateEach(); return }
     if(g==='jme' && x.classList.contains('taken') && !x.classList.contains('on') && !x.dataset.ok){
-      x.dataset.ok='1'; toast('「'+v+'」已經有人選了。如果就是你（另一支手機或另一個 App），再點一次'); return }
+      x.dataset.ok='1'; x.classList.add('ask'); const sm=x.querySelector('small'); if(sm) sm.textContent='是我？再點一次';
+      toast('「'+v+'」已經有人選了。如果就是你（另一支手機或另一個 App），再點一次'); return }
     x.parentNode.querySelectorAll('[data-pick="'+g+'"]').forEach(c=>c.classList.toggle('on',c===x));
     if(g==='jme'){ const n=document.getElementById('j-new'); if(n) n.value=''; const a=x.dataset.a; if(a) pickAv(a); return }
     if(g==='cur'){ document.getElementById('f-cur').value=v; updatePreview() }
