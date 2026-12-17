@@ -197,7 +197,10 @@
   .sh-foot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
     background:linear-gradient(to bottom, rgba(255,253,249,0), var(--panel) 14px);border-top:1px solid transparent}
   .sh-foot .btn{flex:1}
-  .sh-foot .btn.primary{flex:2}
+  .sh-foot .btn{min-height:52px;font-size:16.5px;font-weight:700;border-radius:14px}
+  .sh-foot .btn:not(.primary):not(.danger){background:#EEE8DC;border-color:#EEE8DC;color:var(--ink)}
+  .delrow{margin:6px 0 4px;text-align:center}
+  .delrow .btn{width:100%;min-height:46px;background:none}
   .back{appearance:none;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--paper);font:700 16px var(--sans);letter-spacing:.06em;cursor:pointer}
 
   .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;z-index:60;
@@ -661,11 +664,12 @@ function entryForm(e){
     field('付款方式','<div class="chips">'+PAYS.map(p=>chip('pay',p.k,p.ic+' '+p.nm,p.k===v.pay)).join('')+'</div>')+
     field('日期','<input id="f-date" class="in" type="date" value="'+esc(v.date)+'">')+
     field('備註','<textarea id="f-note" class="in" rows="2" maxlength="200" placeholder="例如：兩人份、可以退稅">'+esc(v.note)+'</textarea>')+
+    (e?'<div class="delrow"><button type="button" class="btn danger" data-del="'+esc(e.id)+'">🗑 刪除這筆</button></div>':'')+
     '</div>';
 }
 function openEntry(e){
   openSheet(entryForm(e),
-    (e?'<button class="btn danger" data-del="'+esc(e.id)+'">刪除</button>':'')+'<button class="btn" data-close>取消</button><button class="btn primary" data-save>儲存</button>');
+    '<button class="btn" data-close>取消</button><button class="btn primary" data-save>儲存</button>');
   updatePreview();
   /* 不自動跳出鍵盤：iPhone 一開視窗就跳鍵盤會讓整頁上下捲。要填哪一格自己點 */
 }
@@ -1352,7 +1356,8 @@ const HAS_HISTORY=typeof history!=='undefined' && !!history.pushState;
 const FLOW=()=>document.documentElement.classList.contains('flow');
 function pv(){ /* 外層畫面在 iframe 裡看得到的範圍（扣掉黏在上面的切換列） */
   try{ const P=parent, r=frameElement.getBoundingClientRect(), bar=P.document.getElementById('modebar'), ln=P.document.getElementById('lnav'),
-      bb=Math.max(bar?bar.getBoundingClientRect().bottom:0, ln&&!ln.hidden?ln.getBoundingClientRect().bottom:0)+6;
+      lock=P.document.documentElement.classList.contains('ledger-lock'),
+      bb=lock?(P.ledgerSafeTop?P.ledgerSafeTop():0):Math.max(bar?bar.getBoundingClientRect().bottom:0, ln&&!ln.hidden?ln.getBoundingClientRect().bottom:0)+6;
     /* iPhone 跳出鍵盤時只有 visualViewport 會變小：用它算，儲存鈕才不會被鍵盤蓋住 */
     const vv=P.visualViewport, vt=vv?vv.offsetTop:0, vb=vv?vv.offsetTop+vv.height:P.innerHeight, t=Math.max(bb,vt);
     return {top:Math.max(0,t-r.top), h:Math.max(160,vb-Math.max(r.top,t))} }catch(e){ return null }
@@ -1364,7 +1369,7 @@ function flowSync(){
 }
 function flowSize(){
   if(!FLOW()) return;
-  try{ const bar=parent.document.getElementById('modebar'), min=parent.innerHeight-(bar?bar.offsetHeight+8:0);
+  try{ const bar=parent.document.getElementById('modebar'), min=parent.innerHeight;   /* 至少一個畫面高：記帳視窗才能把外層捲到帳本頂端、蓋滿全螢幕 */
     frameElement.style.height=Math.max(min,Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)+24)+'px' }catch(e){}
 }
 function flowTop(){ try{ return parent.ledgerTop() }catch(e){ return 0 } }
@@ -1373,6 +1378,7 @@ function scrollTop0(){ if(FLOW()){ try{ const t=flowTop(); if(parent.scrollY>t) 
 function flowNav(){ if(!FLOW()) return; const n=document.getElementById('nav'); try{ parent.ledgerNav(n.hidden?'':n.innerHTML) }catch(e){} }
 window.flowTab=k=>{ TAB=k; S.ui.tab=k; persist(false); render(); scrollTop0() };
 window.flowAdd=()=>openEntry(null);
+window.flowClose=()=>{ if(sheetOpen()) hideSheet() };   /* 外層切到行程時呼叫 */
 window.flowInit=()=>{
   if(FLOW()) return;
   document.documentElement.classList.add('flow'); flowSize(); flowNav();
@@ -1386,14 +1392,16 @@ function openSheet(body,foot){
   document.getElementById('sheetBody').innerHTML=body;
   document.getElementById('sheetFoot').innerHTML=foot||'<button class="back" data-close>‹ 返回</button>';
   if(s.hidden && HAS_HISTORY) history.pushState({sheet:1},'');
-  if(FLOW() && s.hidden){ try{ const t=flowTop(); if(parent.scrollY<t-1) parent.scrollTo(0,t); parent.ledgerLock(true) }catch(e){} }
+  if(FLOW() && s.hidden){ try{ /* 全螢幕：外層捲到帳本頂端，切換列先藏起來 */
+    const t=parent.ledgerSheetTop?parent.ledgerSheetTop():flowTop(); if(parent.scrollY<t-1) parent.scrollTo(0,t); parent.ledgerLock(true) }catch(e){} }
   s.hidden=false; s.querySelector('.sheet-card').scrollTop=0;
   document.body.classList.add('locked'); flowSync();
 }
 function hideSheet(){ document.getElementById('sheet').hidden=true; document.body.classList.remove('locked'); if(FLOW()){ try{ parent.ledgerLock(false) }catch(e){} } }
 function closeSheet(){
   if(!sheetOpen()) return;
-  if(HAS_HISTORY && history.state && history.state.sheet) history.back(); else hideSheet();
+  const st=HAS_HISTORY && history.state && history.state.sheet;
+  hideSheet(); if(st) history.back();
 }
 const sheetOpen=()=>!document.getElementById('sheet').hidden;
 if(typeof window!=='undefined' && window.addEventListener){
