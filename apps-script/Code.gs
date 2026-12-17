@@ -30,12 +30,15 @@ function doPost(e) {
       props.setProperty('CODE', k);
       code = k;
       setup_();
+      props.setProperty('OWNER', clip_(req.who, 20));
     }
     if (k !== code) return out_({ ok: false, err: 'code' });
-    var who = clip_(req.who, 20) || '？';
-    if (req.meta) saveMeta_(req.meta, who, props);
+    var who = clip_(req.who, 20) || '？', owner = owner_(props);
+    if (req.meta) saveMeta_(req.meta, who, props, owner);
     if (Array.isArray(req.ops) && req.ops.length) applyOps_(req.ops.slice(0, 500), who);
     var st = state_(props);
+    st.owner = owner;
+    st.taken = taken_(props, who, clip_(req.dev, 40), st.meta);
     st.ok = true;
     return out_(st);
   } finally {
@@ -58,12 +61,38 @@ function state_(props) {
   return { meta: meta, entries: entries, log: log, now: Date.now() };
 }
 
+/* 建立帳本的人：只有他能刪除名字。舊帳本沒記錄的話，用紀錄分頁第一筆的人 */
+function owner_(props) {
+  var o = props.getProperty('OWNER');
+  if (o) return o;
+  var lr = rows_(LOG_SHEET);
+  o = lr.length ? String(lr[0][1]) : '';
+  if (o) props.setProperty('OWNER', o);
+  return o;
+}
+
+/* 哪些名字已經有人選了：記下每個名字用過的裝置（每支手機、每個 App 各一個代號）。
+   回傳「被別的裝置選走」的名字，加入時就不會重複選到 */
+function taken_(props, who, dev, meta) {
+  var raw = props.getProperty('SEEN'), seen = parse_(raw) || {}, ch = !raw;
+  if (!raw) rows_(LOG_SHEET).forEach(function (r) { var n = String(r[1]); if (n && n !== '？' && !seen[n]) seen[n] = ['?']; });
+  var names = (meta.members || []).map(function (p) { return p.n; });
+  Object.keys(seen).forEach(function (n) { if (names.indexOf(n) < 0) { delete seen[n]; ch = true; } });
+  if (dev && who !== '？' && names.indexOf(who) >= 0) {
+    var a = (seen[who] || []).filter(function (d) { return d !== '?'; });
+    if (a.indexOf(dev) < 0) { a.push(dev); if (a.length > 8) a = a.slice(-8); seen[who] = a; ch = true; }
+    else if ((seen[who] || []).indexOf('?') >= 0) { seen[who] = a; ch = true; }
+  }
+  if (ch) props.setProperty('SEEN', JSON.stringify(seen));
+  return Object.keys(seen).filter(function (n) { return !dev || seen[n].indexOf(dev) < 0; });
+}
+
 function readMeta_(props) {
   return parse_(props.getProperty('META')) || { name: '', main: 'VND', start: '', end: '', members: [], rates: {}, u: 0 };
 }
 
 /* ---------- 帳本設定 ---------- */
-function saveMeta_(m, who, props) {
+function saveMeta_(m, who, props, owner) {
   var cur = readMeta_(props), before = JSON.stringify(cur), ch = [];
   if (+m.u > (+cur.u || 0)) {
     var nm = clip_(m.name, 30) || cur.name;
@@ -81,6 +110,11 @@ function saveMeta_(m, who, props) {
       var oldN = (cur.members || []).map(function (p) { return p.n; });
       var add = ms.filter(function (p) { return oldN.indexOf(p.n) < 0; }).map(function (p) { return p.n; });
       var gone = oldN.filter(function (n) { return !seen[n]; });
+      /* 只有建立帳本的人能刪除名字；其他人的手機名單比較舊時也不會把名字弄丟 */
+      if (gone.length && who !== owner) {
+        (cur.members || []).forEach(function (p) { if (gone.indexOf(p.n) >= 0) ms.push(p); });
+        gone = [];
+      }
       if (add.length) ch.push('加入成員 ' + add.join('、'));
       if (gone.length) ch.push('移除成員 ' + gone.join('、'));
       cur.members = ms;
