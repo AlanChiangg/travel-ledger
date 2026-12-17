@@ -52,7 +52,7 @@
   }
   body.locked{overflow:hidden;overscroll-behavior:none}
   /* iPhone：不讓整頁左右晃 */
-  html,body{overflow-x:hidden;overscroll-behavior-x:none}
+  html,body{overflow-x:clip;overscroll-behavior-x:none}
   .wrap{max-width:720px;margin:0 auto;padding:0 16px}
   button,input,select,textarea{font:inherit;color:inherit}
   [hidden]{display:none!important}
@@ -245,7 +245,8 @@
   .pdlist{border:1px solid var(--rule);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
   .pdrow{appearance:none;width:100%;display:flex;align-items:center;gap:8px;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:14px;touch-action:manipulation}
   .pdrow:last-child{border-bottom:0}
-  .pdrow>span{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .row .amt .ph{font-weight:700;color:var(--ink)}
+.pdrow>span{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .pdrow b{font-family:var(--mono);white-space:nowrap}
   .pdrow em{font-style:normal;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap;border:1.5px solid var(--red);color:var(--red)}
   .pdrow em.on{border-color:var(--ok);background:var(--ok);color:#fff}
@@ -312,6 +313,14 @@
   html.embed .hero.solo .h2 .lbl{grid-column:1}
   html.embed .hero.solo .h2 .n{grid-column:1;margin-top:2px}
   html.embed .hero.solo .h2 .sub{grid-column:2;grid-row:1 / span 2;text-align:right;margin:0;line-height:1.6}
+  /* 整頁一起捲（flow）：iframe 高度跟著內容，不在裡面捲；分頁列、記帳視窗、提示由程式對齊外層畫面 */
+  html.embed.flow,html.embed.flow body{overscroll-behavior:auto}
+  html.flow body{padding-bottom:0}
+  html.flow nav{position:relative;z-index:20;will-change:transform}
+  html.flow .sheet{bottom:auto}
+  html.flow .sheet-card{max-height:100%}
+  html.flow .sh-foot{padding-bottom:22px}
+  html.flow .toast{bottom:auto}
   html.embed .chips.scroll{margin:0 -14px 12px;padding:2px 14px}
   html.embed nav{top:0;margin:0 0 14px;padding:4px;gap:4px;border:1px solid var(--rule);border-radius:999px;background:rgba(246,241,230,.92)}
   html.embed nav button{border:0;margin:0;border-radius:999px;padding:9px 2px;font-family:var(--sans);font-size:15px;letter-spacing:.06em}
@@ -476,7 +485,14 @@ function rowHTML(e,l){
   const info=SH(l)?(e.by?avOf(l,e.by)+' '+esc(e.by)+' 付・'+esc(splitLabel(e,l)):'還沒填誰付')+'・'+p.ic:p.ic+' '+esc(p.nm);
   return '<button class="row" data-edit="'+esc(e.id)+'"><span class="ic">'+c.ic+'</span>'+
     '<span class="mid"><b>'+esc(e.name||c.nm)+'</b><small>'+info+(e.note?'・'+esc(e.note):'')+'</small></span>'+
-    '<span class="amt"><b>'+fmtA(e.amt,e.cur)+'</b>'+(e.cur!=='TWD'?(v==null?'<small class="miss">缺匯率</small>':'<small>≈ '+fmtNT(v)+'</small>'):'')+stBadge(e)+'</span></button>';
+    '<span class="amt"><b>'+fmtA(e.amt,e.cur)+'</b>'+(e.cur!=='TWD'?(v==null?'<small class="miss">缺匯率</small>':'<small>≈ '+fmtNT(v)+'</small>'):'')+perHead(e,l)+stBadge(e)+'</span></button>';
+}
+/* 平分給兩人以上時，顯示每人多少（換成台幣；缺匯率就用原幣） */
+function perHead(e,l){
+  const s=e.sp||{}, w=s.w||[];
+  if(s.m==='amt'||w.length<2||!(e.amt>0)) return '';
+  const v=twd(e,l);
+  return '<small class="ph">每人 '+(v!=null?fmtNT(v/w.length):fmtA(e.amt/w.length,e.cur))+'</small>';
 }
 /* 這筆的結清狀態：分給別人的部分有沒有都還給先付的人 */
 function stBadge(e){
@@ -1290,15 +1306,43 @@ function wipe(){
 
 /* ================= 彈出卡片・提示 ================= */
 const HAS_HISTORY=typeof history!=='undefined' && !!history.pushState;
+/* ---- 嵌在行程網站、整頁一起捲（flow）----
+   外層頁面負責捲動；這裡把 iframe 高度設成內容高度，並把分頁列、記帳視窗、提示對齊外層看得到的範圍 */
+const FLOW=()=>document.documentElement.classList.contains('flow');
+function pv(){ /* 外層畫面在 iframe 裡看得到的範圍（扣掉黏在上面的切換列） */
+  try{ const P=parent, r=frameElement.getBoundingClientRect(), bar=P.document.getElementById('modebar'), bb=bar?bar.getBoundingClientRect().bottom+6:0;
+    return {top:Math.max(0,bb-r.top), h:Math.max(200,P.innerHeight-Math.max(r.top,bb))} }catch(e){ return null }
+}
+function flowSync(){
+  if(!FLOW()) return; const v=pv(); if(!v) return;
+  const nav=document.getElementById('nav'); if(nav){ const sh=Math.max(0,v.top-nav.offsetTop); nav.style.transform=sh?'translateY('+Math.round(sh)+'px)':'' }
+  const s=document.getElementById('sheet'); if(s && !s.hidden){ s.style.top=Math.round(v.top)+'px'; s.style.height=Math.round(v.h)+'px' }
+  const t=document.getElementById('toast'); if(t) t.style.top=Math.round(v.top+v.h-96)+'px';
+}
+function flowSize(){
+  if(!FLOW()) return;
+  try{ const bar=parent.document.getElementById('modebar'), min=parent.innerHeight-(bar?bar.offsetHeight+8:0);
+    frameElement.style.height=Math.max(min,Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)+24)+'px' }catch(e){}
+}
+function flowTop(){ try{ return parent.ledgerTop() }catch(e){ return 0 } }
+function scrollTop0(){ if(FLOW()){ try{ const t=flowTop(); if(parent.scrollY>t) parent.scrollTo(0,t) }catch(e){} } else window.scrollTo(0,0) }
+window.flowInit=()=>{
+  if(FLOW()) return;
+  document.documentElement.classList.add('flow'); flowSize();
+  if(window.ResizeObserver) new ResizeObserver(()=>{ flowSize(); flowSync() }).observe(document.querySelector('.wrap'));
+  try{ parent.addEventListener('scroll',flowSync,{passive:true}); parent.addEventListener('resize',()=>{ flowSize(); flowSync() }) }catch(e){}
+  flowSync();
+};
 function openSheet(body,foot){
   const s=document.getElementById('sheet');
   document.getElementById('sheetBody').innerHTML=body;
   document.getElementById('sheetFoot').innerHTML=foot||'<button class="back" data-close>‹ 返回</button>';
   if(s.hidden && HAS_HISTORY) history.pushState({sheet:1},'');
+  if(FLOW() && s.hidden){ try{ const t=flowTop(); if(parent.scrollY<t-1) parent.scrollTo(0,t); parent.ledgerLock(true) }catch(e){} }
   s.hidden=false; s.querySelector('.sheet-card').scrollTop=0;
-  document.body.classList.add('locked');
+  document.body.classList.add('locked'); flowSync();
 }
-function hideSheet(){ document.getElementById('sheet').hidden=true; document.body.classList.remove('locked') }
+function hideSheet(){ document.getElementById('sheet').hidden=true; document.body.classList.remove('locked'); if(FLOW()){ try{ parent.ledgerLock(false) }catch(e){} } }
 function closeSheet(){
   if(!sheetOpen()) return;
   if(HAS_HISTORY && history.state && history.state.sheet) history.back(); else hideSheet();
@@ -1322,7 +1366,7 @@ function toast(msg,act,fn){
   const t=document.getElementById('toast'), b=document.getElementById('toastAct');
   document.getElementById('toastMsg').textContent=msg;
   b.hidden=!act; b.textContent=act||''; b.onclick=act?()=>{ t.classList.remove('on','act'); fn() }:null;
-  t.classList.toggle('act',!!act); t.classList.add('on');
+  t.classList.toggle('act',!!act); flowSync(); t.classList.add('on');
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on','act'),act?5000:1800);
 }
 
@@ -1330,7 +1374,7 @@ function toast(msg,act,fn){
 document.addEventListener('click',e=>{
   const T=s=>e.target.closest(s);
   let x;
-  if(x=T('[data-tab]')){ TAB=x.dataset.tab; S.ui.tab=TAB; persist(false); render(); window.scrollTo(0,0); return }
+  if(x=T('[data-tab]')){ TAB=x.dataset.tab; S.ui.tab=TAB; persist(false); render(); scrollTop0(); return }
   if(T('[data-add]')){ openEntry(null); return }
   if(x=T('[data-edit]')){ const en=S.entries.find(z=>z.id===x.dataset.edit); if(en) openEntry(en); return }
   if(x=T('[data-pick]')){
