@@ -328,7 +328,6 @@
   html.flow nav{display:none!important}   /* 分頁列由外層頁面畫（CSS 黏住，不抖） */
   html.flow .sheet{bottom:auto}
   html.flow .sheet-card{max-height:100%}
-  html.flow .sheet-card{box-shadow:0 140px 0 0 var(--panel),0 280px 0 0 var(--panel),0 420px 0 0 var(--panel)}   /* 視窗下緣到鍵盤之間不露出後面的明細 */
   html.flow .sh-foot{padding-bottom:22px}
   html.embed.flow .toast{bottom:auto}
   html.embed .chips.scroll{margin:0 -14px 12px;padding:2px 14px}
@@ -1385,8 +1384,7 @@ function openSheet(body,foot){
   document.getElementById('sheetBody').innerHTML=body;
   document.getElementById('sheetFoot').innerHTML=foot||'<button class="back" data-close>‹ 返回</button>';
   if(s.hidden && HAS_HISTORY) history.pushState({sheet:1},'');
-  if(FLOW() && s.hidden){ try{ /* 記帳視窗用滿切換列以下的高度：分頁列先捲上去，鍵盤跳出時才放得下 */
-    const t=parent.ledgerSheetTop?parent.ledgerSheetTop():flowTop(); if(parent.scrollY<t-1) parent.scrollTo(0,t); parent.ledgerLock(true) }catch(e){} }
+  if(FLOW() && s.hidden){ try{ const t=flowTop(); if(parent.scrollY<t-1) parent.scrollTo(0,t); parent.ledgerLock(true) }catch(e){} }
   s.hidden=false; s.querySelector('.sheet-card').scrollTop=0;
   document.body.classList.add('locked'); flowSync();
 }
