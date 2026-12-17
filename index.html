@@ -316,7 +316,7 @@
   /* 整頁一起捲（flow）：iframe 高度跟著內容，不在裡面捲；分頁列、記帳視窗、提示由程式對齊外層畫面 */
   html.embed.flow,html.embed.flow body{overscroll-behavior:auto}
   html.flow body{padding-bottom:0}
-  html.flow nav{position:relative;z-index:20;will-change:transform}
+  html.flow nav{display:none!important}   /* 分頁列由外層頁面畫（CSS 黏住，不抖） */
   html.flow .sheet{bottom:auto}
   html.flow .sheet-card{max-height:100%}
   html.flow .sh-foot{padding-bottom:22px}
@@ -621,6 +621,7 @@ function render(){
   if(TAB==='settle' && !SH(l)) TAB='list';
   nav.innerHTML=(SH(l)?TABS_SH:TABS).map(([k,nm])=>'<button data-tab="'+k+'" aria-selected="'+(TAB===k)+'">'+nm+'</button>').join('')+
     (EMBED?'<button class="nav-add" data-add aria-label="新增一筆">＋ 記帳</button>':'');
+  flowNav();
   document.getElementById('view').innerHTML=!l?welcomeHTML():TAB==='stats'?renderStats():TAB==='set'?renderSettings():TAB==='settle'?renderSettle():renderList();
   document.getElementById('foot').textContent=SH(l)?'TRAVEL LEDGER · 共用帳本存在建立者的 Google 試算表':'TRAVEL LEDGER · 資料只存在這支手機';
   document.getElementById('fab').hidden=!l || TAB==='set';
@@ -1310,12 +1311,12 @@ const HAS_HISTORY=typeof history!=='undefined' && !!history.pushState;
    外層頁面負責捲動；這裡把 iframe 高度設成內容高度，並把分頁列、記帳視窗、提示對齊外層看得到的範圍 */
 const FLOW=()=>document.documentElement.classList.contains('flow');
 function pv(){ /* 外層畫面在 iframe 裡看得到的範圍（扣掉黏在上面的切換列） */
-  try{ const P=parent, r=frameElement.getBoundingClientRect(), bar=P.document.getElementById('modebar'), bb=bar?bar.getBoundingClientRect().bottom+6:0;
+  try{ const P=parent, r=frameElement.getBoundingClientRect(), bar=P.document.getElementById('modebar'), ln=P.document.getElementById('lnav'),
+      bb=Math.max(bar?bar.getBoundingClientRect().bottom:0, ln&&!ln.hidden?ln.getBoundingClientRect().bottom:0)+6;
     return {top:Math.max(0,bb-r.top), h:Math.max(200,P.innerHeight-Math.max(r.top,bb))} }catch(e){ return null }
 }
 function flowSync(){
   if(!FLOW()) return; const v=pv(); if(!v) return;
-  const nav=document.getElementById('nav'); if(nav){ const sh=Math.max(0,v.top-nav.offsetTop); nav.style.transform=sh?'translateY('+Math.round(sh)+'px)':'' }
   const s=document.getElementById('sheet'); if(s && !s.hidden){ s.style.top=Math.round(v.top)+'px'; s.style.height=Math.round(v.h)+'px' }
   const t=document.getElementById('toast'); if(t) t.style.top=Math.round(v.top+v.h-96)+'px';
 }
@@ -1326,9 +1327,13 @@ function flowSize(){
 }
 function flowTop(){ try{ return parent.ledgerTop() }catch(e){ return 0 } }
 function scrollTop0(){ if(FLOW()){ try{ const t=flowTop(); if(parent.scrollY>t) parent.scrollTo(0,t) }catch(e){} } else window.scrollTo(0,0) }
+/* 外層畫分頁列：把內容交給外層，外層點了再呼叫這裡 */
+function flowNav(){ if(!FLOW()) return; const n=document.getElementById('nav'); try{ parent.ledgerNav(n.hidden?'':n.innerHTML) }catch(e){} }
+window.flowTab=k=>{ TAB=k; S.ui.tab=k; persist(false); render(); scrollTop0() };
+window.flowAdd=()=>openEntry(null);
 window.flowInit=()=>{
   if(FLOW()) return;
-  document.documentElement.classList.add('flow'); flowSize();
+  document.documentElement.classList.add('flow'); flowSize(); flowNav();
   if(window.ResizeObserver) new ResizeObserver(()=>{ flowSize(); flowSync() }).observe(document.querySelector('.wrap'));
   try{ parent.addEventListener('scroll',flowSync,{passive:true}); parent.addEventListener('resize',()=>{ flowSize(); flowSync() }) }catch(e){}
   flowSync();
