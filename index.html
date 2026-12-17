@@ -194,7 +194,7 @@
   .sh-body{padding:6px 16px 8px}
   .sh-t{font-size:19px;font-weight:700;margin:4px 0 14px}
   .sh-foot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
-    background:linear-gradient(to bottom, rgba(255,253,249,0), var(--panel) 26%)}
+    background:linear-gradient(to bottom, rgba(255,253,249,0), var(--panel) 14px);border-top:1px solid transparent}
   .sh-foot .btn{flex:1}
   .sh-foot .btn.primary{flex:2}
   .back{appearance:none;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--paper);font:700 16px var(--sans);letter-spacing:.06em;cursor:pointer}
@@ -234,6 +234,34 @@
   .mine.pay b{color:var(--red)} .mine.get b{color:var(--ok)}
   .mine small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
   .xfer.me,.kv2.me{background:var(--teal-soft)}
+  /* ---- 已給／未給 ---- */
+  .st{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .st.ok{color:var(--ok);background:rgba(79,125,58,.12)}
+  .st.no{color:var(--red);background:var(--red-soft)}
+  .pdlist{border:1px solid var(--rule);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:16px}
+  .pdrow{appearance:none;width:100%;display:flex;align-items:center;gap:8px;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:14px;touch-action:manipulation}
+  .pdrow:last-child{border-bottom:0}
+  .pdrow>span{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px}
+  .pdrow b{font-family:var(--mono);white-space:nowrap}
+  .pdrow em{font-style:normal;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap;border:1.5px solid var(--red);color:var(--red)}
+  .pdrow em.on{border-color:var(--ok);background:var(--ok);color:#fff}
+  .pdhint{font-size:12px;color:var(--muted);margin:-8px 0 10px}
+  .owe{padding:12px 15px;border-bottom:1px solid var(--line)}
+  .owe:last-child{border-bottom:0}
+  .owe.me{background:var(--teal-soft)}
+  .owe-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+  .owe-h span{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;min-width:0}
+  .owe-h i{font-style:normal;color:var(--teal);font-weight:700}
+  .owe-h b{font-family:var(--mono);font-size:16px;white-space:nowrap}
+  .owe ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px;color:var(--muted)}
+  .owe li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+  .owe li b{font-family:var(--mono);font-weight:500;white-space:nowrap}
+  .owe .btn{margin-top:8px;min-height:38px;padding:7px 14px;font-size:13.5px}
+  .mybox{display:flex;align-items:center;gap:10px;padding:12px 15px}
+  .mybox > div{flex:1;font-size:14.5px;line-height:1.6}
+  .mybox b{font-family:var(--mono)}
+  .mybox .pay b{color:var(--red)} .mybox .get b{color:var(--ok)}
+  .mybox .btn{flex:none;min-height:40px;padding:8px 13px}
   .linkbox{word-break:break-all;font-family:var(--mono);font-size:12px;line-height:1.5;background:var(--card);border:1px dashed var(--rule);padding:10px 12px;border-radius:8px}
   .logr{padding:10px 15px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.5}
   .logr:last-child{border-bottom:0}
@@ -261,7 +289,7 @@
     --red:#C04A2B;--red-soft:rgba(192,74,43,.09);--ok:#3E7B4F;--glow:rgba(201,146,31,0);
     --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%231E6A56' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M18 5 31 18 18 31 5 18Z'/%3E%3Ccircle cx='18' cy='18' r='3.2'/%3E%3C/g%3E%3C/svg%3E");
   }
-  html.embed body{background-size:100% 0,36px 36px;padding:0 0 calc(100px + env(safe-area-inset-bottom))}
+  html.embed body{background:transparent;padding:0 0 calc(100px + env(safe-area-inset-bottom))}
   html.embed .wrap{padding:0 14px}
   html.embed header{padding:10px 0 12px}
   html.embed .caret.one{display:none}
@@ -415,17 +443,25 @@ function rowHTML(e,l){
   const info=SH(l)?(e.by?avOf(l,e.by)+' '+esc(e.by)+' 付・'+esc(splitLabel(e,l)):'還沒填誰付')+'・'+p.ic:p.ic+' '+esc(p.nm);
   return '<button class="row" data-edit="'+esc(e.id)+'"><span class="ic">'+c.ic+'</span>'+
     '<span class="mid"><b>'+esc(e.name||c.nm)+'</b><small>'+info+(e.note?'・'+esc(e.note):'')+'</small></span>'+
-    '<span class="amt"><b>'+fmtA(e.amt,e.cur)+'</b>'+(e.cur!=='TWD'?(v==null?'<small class="miss">缺匯率</small>':'<small>≈ '+fmtNT(v)+'</small>'):'')+'</span></button>';
+    '<span class="amt"><b>'+fmtA(e.amt,e.cur)+'</b>'+(e.cur!=='TWD'?(v==null?'<small class="miss">缺匯率</small>':'<small>≈ '+fmtNT(v)+'</small>'):'')+stBadge(e)+'</span></button>';
+}
+/* 這筆的結清狀態：分給別人的部分有沒有都還給先付的人 */
+function stBadge(e){
+  const o=owes(e); if(!o.length) return '';
+  const n=o.filter(x=>!x.paid).length;
+  return n?'<small class="st no">'+n+' 人未給</small>':'<small class="st ok">✓ 已結清</small>';
 }
 
 function renderList(){
   const l=L();
   let list=entriesOf(l);
   let h=installBanner()+backupBanner();
-  h+='<div class="chips scroll">'+chip('filter','all','全部',FILTER==='all')+CATS.map(c=>chip('filter',c.k,c.ic+' '+c.nm,FILTER===c.k)).join('')+'</div>';
-  if(FILTER!=='all') list=list.filter(e=>e.cat===FILTER);
+  if(SH(l)) h+=myBox(l);
+  h+='<div class="chips scroll">'+chip('filter','all','全部',FILTER==='all')+(SH(l)?chip('filter','unpaid','⏳ 未結清',FILTER==='unpaid'):'')+CATS.map(c=>chip('filter',c.k,c.ic+' '+c.nm,FILTER===c.k)).join('')+'</div>';
+  if(FILTER==='unpaid') list=list.filter(e=>owes(e).some(x=>!x.paid));
+  else if(FILTER!=='all') list=list.filter(e=>e.cat===FILTER);
   if(!list.length){
-    return h+'<div class="panel empty"><div class="e1">🧾</div><div class="e2">'+(FILTER==='all'?'還沒有記帳':'這個分類還沒有記帳')+'</div><div class="e3">按右下角 ＋ 新增一筆</div></div>';
+    return h+'<div class="panel empty"><div class="e1">'+(FILTER==='unpaid'?'🎉':'🧾')+'</div><div class="e2">'+(FILTER==='all'?'還沒有記帳':FILTER==='unpaid'?'每一筆都結清了':'這個分類還沒有記帳')+'</div><div class="e3">按右下角 ＋ 新增一筆</div></div>';
   }
   const days={}; list.forEach(e=>{ (days[e.date]=days[e.date]||[]).push(e) });
   Object.keys(days).sort().reverse().forEach(d=>{
@@ -556,6 +592,7 @@ function entryForm(e){
   }
   return '<div class="form" data-id="'+(e?esc(e.id):'')+'"><div class="sh-t">'+(e?'修改這筆':'新增一筆')+'</div>'+
     (e&&e.cb?'<div class="meta-line">'+avOf(l,e.cb)+' '+esc(e.cb)+' 新增於 '+esc(stamp(e.ct))+(e.ub&&e.ut&&e.ut!==e.ct?'<br>'+avOf(l,e.ub)+' '+esc(e.ub)+' 最後修改於 '+esc(stamp(e.ut)):'')+'</div>':'')+
+    (e&&SH(l)&&owes(e).length?field('誰已經給 '+e.by+' 了？（點一下切換）','<div class="pdlist">'+pdRows(e,l)+'</div>'):'')+
     '<div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':v.amt)+'" autocomplete="off" aria-label="金額">'+
     '<button type="button" class="z" data-zeros aria-label="補三個零">000</button></div>'+
     '<div class="preview" id="f-prev"></div>'+
@@ -582,7 +619,8 @@ function updatePreview(){
   if(c==='TWD'){ el.innerHTML=''; return }
   const r=rateOf(l,c)||AUTO.r[c]||0;
   if(!r){ el.innerHTML='<span class="miss">還沒有'+esc(curNm(c))+'的匯率，連網後會自動補上</span>'; return }
-  el.innerHTML=(a>0?'≈ '+fmtNT(a*r):'')+'<small>'+(r<0.05?'1 台幣 = '+nf(1/r,0)+' '+esc(curNm(c)):'1 '+esc(curNm(c))+' = '+fmtRate(r)+' 台幣')+'</small>';
+  el.innerHTML=(a>0?(a*r<1?'≈ 不到 NT$1':'≈ '+fmtNT(a*r)):'')+'<small>'+(r<0.05?'1 台幣 = '+nf(1/r,0)+' '+esc(curNm(c)):'1 '+esc(curNm(c))+' = '+fmtRate(r)+' 台幣')+'</small>'+
+    (a>0 && a*r<1 && (c==='VND'||c==='IDR')?'<br><span class="miss">越南盾通常是千位以上，要記 100,000 就按右邊的「000」</span>':'');
 }
 function saveEntry(){
   const l=L(), form=document.querySelector('.form'), id=form.dataset.id;
@@ -731,8 +769,10 @@ function balances(l){
   let miss=0;
   entriesOf(l).forEach(e=>{
     const r=rateOf(l,e.cur); if(!r){ miss++; return }
-    if(e.by){ add(e.by); B[e.by].paid+=e.amt*r }
-    const s=shares(e); Object.keys(s).forEach(n=>{ add(n); B[n].share+=s[n]*r });
+    /* 已經還給先付的人的部分，兩邊都不再計入 */
+    const s=shares(e), pd=e.pd||{}; let back=0;
+    Object.keys(s).forEach(n=>{ if(n!==e.by && pd[n]){ back+=s[n]; return } add(n); B[n].share+=s[n]*r });
+    if(e.by){ add(e.by); B[e.by].paid+=(e.amt-back)*r }
   });
   return {B,miss};
 }
@@ -751,31 +791,95 @@ function settle(B){
   }
   return out;
 }
-function renderSettle(){
-  const l=L(), {B,miss}=balances(l), xs=settle(B);
+/* ---- 已給／未給 ---- */
+function cleanPd(x){ const o={}; if(x && typeof x==='object') Object.keys(x).forEach(n=>{ if(n && x[n]) o[n]=1 }); return o }
+/* 這筆裡，除了先付的人以外，每個人該還給先付的人多少（原幣），以及給了沒 */
+function owes(e){
+  if(!e || !e.by) return [];
+  const s=shares(e), pd=e.pd||{};
+  return Object.keys(s).filter(n=>n!==e.by && s[n]>0).map(n=>({n,v:s[n],paid:!!pd[n]}));
+}
+function pdRows(e,l){
+  return owes(e).map(x=>'<button type="button" class="pdrow" data-pd="'+esc(x.n)+'"><span>'+whoH(l,x.n)+'</span><b>'+fmtA(Math.round(x.v*100)/100,e.cur)+'</b>'+
+    '<em class="'+(x.paid?'on':'')+'">'+(x.paid?'✓ 已給':'未給')+'</em></button>').join('');
+}
+function markPaid(l,e,n,on){
+  e.pd=cleanPd(e.pd); if(on) e.pd[n]=1; else delete e.pd[n];
+  e.u=Date.now(); queue(l,e);
+}
+function togglePaid(id,n){
+  const l=L(), e=S.entries.find(x=>x.id===id); if(!e) return;
+  const on=!(e.pd&&e.pd[n]);
+  markPaid(l,e,n,on); persist();
+  const box=document.querySelector('.pdlist'); if(box) box.innerHTML=pdRows(e,l);
+  renderHead(); toast(n+(on?' 已給 ':' 還沒給 ')+e.by);
+}
+/* 一對一還沒給的：誰該給誰、哪幾筆（台幣） */
+let PAIRS=[];
+function pairs(l){
+  const P={};
+  entriesOf(l).forEach(e=>{
+    const r=rateOf(l,e.cur); if(!r) return;
+    owes(e).forEach(x=>{
+      if(x.paid) return;
+      const k=x.n+'\u0000'+e.by, p=P[k]=P[k]||{from:x.n,to:e.by,v:0,items:[]};
+      p.v+=x.v*r; p.items.push({e,v:x.v});
+    });
+  });
+  return Object.values(P).filter(p=>p.v>0.004).sort((a,b)=>b.v-a.v);
+}
+function payPair(i){
+  const l=L(), p=PAIRS[i]; if(!p) return;
+  p.items.forEach(it=>markPaid(l,it.e,p.from,true));
+  persist(); render();
+  toast('已標記 '+p.from+' 給 '+p.to+' 了','復原',()=>{ p.items.forEach(it=>markPaid(l,it.e,p.from,false)); persist(); render(); toast('已復原') });
+}
+function moneyFmt(l){
   const c=S.ui.setCur===l.main && rateOf(l,l.main)?l.main:'TWD', r=rateOf(l,c)||1;
   /* 越南盾、印尼盾這類大面額幣別取到千位，方便付現金 */
   const unit=c==='VND'||c==='IDR'?1000:ZERO.has(c)?1:0.01;
-  const show=v=>fmtA(Math.round(v/r/unit)*unit,c);
-  const me=SH(l).me, mine=xs.filter(x=>x.from===me||x.to===me);
-  let h='<div class="chips scroll">'+chip('setcur','TWD','用台幣結算',c==='TWD')+(l.main!=='TWD'?chip('setcur',l.main,'用'+curNm(l.main)+'結算',c===l.main):'')+'</div>';
+  return {c,unit,show:v=>fmtA(Math.round(v/r/unit)*unit,c)};
+}
+/* 明細最上面：我還要給誰多少、誰還要給我多少 */
+function myBox(l){
+  if(!entriesOf(l).length) return '';
+  const me=SH(l).me, ps=pairs(l), {show}=moneyFmt(l);
+  const pay=ps.filter(p=>p.from===me), get=ps.filter(p=>p.to===me);
+  return '<div class="panel mybox"><div>'+
+    (pay.length?'<div class="pay">你還要給 '+pay.map(p=>whoH(l,p.to)+' <b>'+show(p.v)+'</b>').join('、')+'</div>':'')+
+    (get.length?'<div class="get">別人還要給你 <b>'+show(get.reduce((a,p)=>a+p.v,0))+'</b>（'+get.length+' 人）</div>':'')+
+    (!pay.length&&!get.length?'✓ 你都結清了，沒有欠人也沒人欠你':'')+
+    '</div><button class="btn" data-tab="settle">結算 ›</button></div>';
+}
+function renderSettle(){
+  const l=L(), {B,miss}=balances(l), xs=settle(B), {c,unit,show}=moneyFmt(l);
+  const me=SH(l).me, ps=pairs(l);
+  ps.sort((a,b)=>((b.from===me||b.to===me)-(a.from===me||a.to===me)) || b.v-a.v);
+  PAIRS=ps;
+  let h='<div class="chips scroll">'+chip('setcur','TWD','用台幣看',c==='TWD')+(l.main!=='TWD'?chip('setcur',l.main,'用'+curNm(l.main)+'看',c===l.main):'')+'</div>';
   if(entriesOf(l).length){
-    const pay=mine.filter(x=>x.from===me), get=mine.filter(x=>x.to===me);
-    h+='<div class="panel">'+(pay.length?pay.map(x=>'<div class="mine pay">你要給 '+whoH(l,x.to)+' <b>'+show(x.v)+'</b></div>').join(''):'')+
-      (get.length?'<div class="mine get">你會收到 <b>'+show(get.reduce((a,x)=>a+x.v,0))+'</b><small>'+get.map(x=>esc(x.from)+' '+show(x.v)).join('・')+'</small></div>':'')+
-      (!mine.length?'<div class="mine">你目前打平，不用給錢也不用收錢。</div>':'')+'</div>';
+    const pay=ps.filter(p=>p.from===me), get=ps.filter(p=>p.to===me);
+    h+='<div class="panel">'+pay.map(p=>'<div class="mine pay">你還要給 '+whoH(l,p.to)+' <b>'+show(p.v)+'</b></div>').join('')+
+      (get.length?'<div class="mine get">別人還要給你 <b>'+show(get.reduce((a,p)=>a+p.v,0))+'</b><small>'+get.map(p=>esc(p.from)+' '+show(p.v)).join('・')+'</small></div>':'')+
+      (!pay.length&&!get.length?'<div class="mine">✓ 你都結清了，沒有欠人也沒人欠你。</div>':'')+'</div>';
   }
-  h+='<div class="panel"><div class="head"><h2>誰該給誰</h2><span class="cnt">'+(xs.length?xs.length+' 筆轉帳':'')+'</span></div>'+
-    (xs.length?xs.map(x=>'<div class="xfer'+(x.from===me||x.to===me?' me':'')+'"><span>'+whoH(l,x.from)+'<i>→</i>'+whoH(l,x.to)+'</span><b>'+show(x.v)+'</b></div>').join('')
-      :'<div class="note">'+(entriesOf(l).length?'目前大家打平，不用轉帳。':'還沒有記帳。')+'</div>')+
+  h+='<div class="panel"><div class="head"><h2>誰還沒給誰</h2><span class="cnt">'+(ps.length?ps.length+' 組':'')+'</span></div>'+
+    (ps.length?ps.map((p,i)=>'<div class="owe'+(p.from===me||p.to===me?' me':'')+'"><div class="owe-h"><span>'+whoH(l,p.from)+'<i>→</i>'+whoH(l,p.to)+'</span><b>'+show(p.v)+'</b></div>'+
+      '<ul>'+p.items.map(it=>'<li><span>'+esc(it.e.name||(CAT[it.e.cat]||CAT.other).nm)+'・'+md(it.e.date)+'</span><b>'+fmtA(Math.round(it.v*100)/100,it.e.cur)+'</b></li>').join('')+'</ul>'+
+      '<button class="btn" data-paypair="'+i+'">✓ '+esc(p.from)+' 都給了</button></div>').join('')
+      :'<div class="note">'+(entriesOf(l).length?'🎉 每一筆都結清了。':'還沒有記帳。')+'</div>')+
     (miss?'<div class="note">有 <b>'+miss+' 筆</b>還沒有匯率，沒算進去。到「設定」填匯率就會算進來。</div>':'')+'</div>';
+  if(xs.length && xs.length<ps.length)
+    h+='<div class="panel"><div class="head"><h2>最省的還法</h2><span class="cnt">互相抵銷後 '+xs.length+' 筆</span></div>'+
+      xs.map(x=>'<div class="xfer'+(x.from===me||x.to===me?' me':'')+'"><span>'+whoH(l,x.from)+'<i>→</i>'+whoH(l,x.to)+'</span><b>'+show(x.v)+'</b></div>').join('')+
+      '<div class="note">想少轉幾次帳可以照這個還，還完再到上面把對應的人標記「都給了」。</div></div>';
   const names=Object.keys(B);
-  if(names.length) h+='<div class="panel"><div class="head"><h2>每個人</h2><span class="cnt">先付・該分攤</span></div>'+names.map(n=>{
+  if(names.length) h+='<div class="panel"><div class="head"><h2>每個人</h2><span class="cnt">還沒結清的部分</span></div>'+names.map(n=>{
     const b=B[n], net=b.paid-b.share;
     return '<div class="kv2'+(n===me?' me':'')+'"><b>'+whoH(l,n)+'</b><span class="'+(net>0.5?'pos':net<-0.5?'neg':'')+'">'+
-      (net>0.5?'應收 '+show(net):net<-0.5?'應付 '+show(-net):'打平')+'<small>先付 '+show(b.paid)+'・分攤 '+show(b.share)+'</small></span></div>';
+      (net>0.5?'應收 '+show(net):net<-0.5?'應付 '+show(-net):'打平')+'</span></div>';
   }).join('')+'</div>';
-  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算，外幣用這本帳本的匯率換成台幣（大家共用同一組匯率）。「誰該給誰」是轉帳次數最少的還法'+(unit===1000?'，越南盾取到千位':'')+'。</p></div></div>';
+  h+='<div class="panel"><div class="note"><p>每一筆照「誰先付、分給誰」計算。錢給了以後，在這裡按「都給了」，或在明細點那一筆、勾誰已經給了，結清的部分就不再計算。</p><p>外幣用這本帳本的匯率換算，大家共用同一組匯率'+(unit===1000?'，越南盾取到千位':'')+'。</p></div></div>';
   return h;
 }
 
@@ -1076,7 +1180,7 @@ function cleanEntry(x){
   if(!x || typeof x.id!=='string' || typeof x.lid!=='string' || !(+x.amt>0) || !CUR[x.cur] || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null;
   return {id:x.id,lid:x.lid,amt:+x.amt,cur:x.cur,name:String(x.name||''),cat:CAT[x.cat]?x.cat:'other',pay:PAY[x.pay]?x.pay:'other',
           date:x.date,note:String(x.note||''),t:+x.t||Date.now(),u:+x.u||0,
-          by:String(x.by||''),sp:cleanSplit(x.sp),cb:String(x.cb||''),ct:+x.ct||0,ub:String(x.ub||''),ut:+x.ut||0};
+          by:String(x.by||''),sp:cleanSplit(x.sp),pd:cleanPd(x.pd),cb:String(x.cb||''),ct:+x.ct||0,ub:String(x.ub||''),ut:+x.ut||0};
 }
 function cleanLedger(x){
   if(!x || typeof x.id!=='string') return null;
@@ -1165,6 +1269,8 @@ document.addEventListener('click',e=>{
     if(g==='cur'){ document.getElementById('f-cur').value=v; updatePreview() }
     return;
   }
+  if(x=T('[data-pd]')){ togglePaid(x.closest('.form').dataset.id,x.dataset.pd); return }
+  if(x=T('[data-paypair]')){ payPair(+x.dataset.paypair); return }
   if(x=T('[data-spw]')){ x.classList.toggle('on'); updateEach(); return }
   if(x=T('[data-av]')){ pickAv(x.dataset.av); return }
   if(T('[data-share-start]')){ shareSheet(); return }

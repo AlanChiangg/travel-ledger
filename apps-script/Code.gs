@@ -8,7 +8,7 @@
            「紀錄」記下每次是誰、什麼時間、改了什麼；「設定」是帳本名稱、成員和匯率。 */
 
 var E_SHEET = '帳目', M_SHEET = '設定', LOG_SHEET = '紀錄';
-var E_HEAD = ['id', '日期', '項目', '金額', '幣別', '分類', '付款方式', '誰先付', '分給誰', '備註', '建立者', '建立時間', '最後修改者', '最後修改時間', '已刪除', '原始資料（請勿手改）'];
+var E_HEAD = ['id', '日期', '項目', '金額', '幣別', '分類', '付款方式', '誰先付', '分給誰', '備註', '建立者', '建立時間', '最後修改者', '最後修改時間', '已刪除', '原始資料（請勿手改）', '已給的人'];
 var LOG_HEAD = ['時間', '誰', '動作', '項目', '內容'];
 var CATS = { food: '餐飲', move: '交通', stay: '住宿', shop: '購物', fun: '門票娛樂', gift: '伴手禮', other: '其他' };
 var PAYS = { cash: '現金', card: '信用卡', ic: '交通卡', mobile: '行動支付', other: '其他' };
@@ -125,6 +125,7 @@ function writeMetaSheet_(m, who) {
 /* ---------- 帳目 ---------- */
 function applyOps_(ops, who) {
   var sh = sheet_(E_SHEET), data = rows_(E_SHEET), idx = {}, now = Date.now();
+  if (sh.getLastRow() > 0 && sh.getLastColumn() < E_HEAD.length) sh.getRange(1, 1, 1, E_HEAD.length).setValues([E_HEAD]);
   data.forEach(function (r, i) { idx[String(r[0])] = i; });
   ops.forEach(function (raw) {
     var x = clean_(raw);
@@ -156,7 +157,7 @@ function clean_(x) {
   if (!x || typeof x.id !== 'string' || !/^[\w-]{4,40}$/.test(x.id)) return null;
   var y = {
     id: x.id, amt: +x.amt, cur: String(x.cur || ''), name: clip_(x.name, 40), cat: CATS[x.cat] ? x.cat : 'other', pay: PAYS[x.pay] ? x.pay : 'other',
-    date: String(x.date || ''), note: clip_(x.note, 200), by: clip_(x.by, 20), sp: cleanSplit_(x.sp), t: +x.t || Date.now(), u: +x.u || 0, del: !!x.del
+    date: String(x.date || ''), note: clip_(x.note, 200), by: clip_(x.by, 20), sp: cleanSplit_(x.sp), pd: cleanPd_(x.pd), t: +x.t || Date.now(), u: +x.u || 0, del: !!x.del
   };
   if (!y.del && (!(y.amt > 0) || !/^[A-Z]{3}$/.test(y.cur) || !/^\d{4}-\d{2}-\d{2}$/.test(y.date))) return null;
   return y;
@@ -171,9 +172,16 @@ function cleanSplit_(s) {
   return { m: 'eq', w: w };
 }
 
+/* pd：分給誰裡面，哪些人已經把錢給先付的人了 */
+function cleanPd_(p) {
+  var o = {};
+  if (p && typeof p === 'object') Object.keys(p).slice(0, 30).forEach(function (n) { if (p[n] && clip_(n, 20)) o[clip_(n, 20)] = 1; });
+  return o;
+}
+function paidText_(x) { var n = Object.keys(x.pd || {}); return n.length ? n.join('、') : ''; }
 function toRow_(x) {
   return [x.id, x.date, x.name, x.amt, x.cur, CATS[x.cat] || '', PAYS[x.pay] || '', x.by, splitText_(x), x.note,
-    x.cb, stamp_(new Date(x.ct)), x.ub, stamp_(new Date(x.ut)), x.del ? '是' : '', JSON.stringify(x)];
+    x.cb, stamp_(new Date(x.ct)), x.ub, stamp_(new Date(x.ut)), x.del ? '是' : '', JSON.stringify(x), paidText_(x)];
 }
 function splitText_(x) {
   var s = x.sp || {};
@@ -193,6 +201,9 @@ function diff_(a, b) {
   if (a.cat !== b.cat) d.push('分類 ' + CATS[a.cat] + ' → ' + CATS[b.cat]);
   if (a.pay !== b.pay) d.push('付款方式 ' + PAYS[a.pay] + ' → ' + PAYS[b.pay]);
   if (a.note !== b.note) d.push('備註「' + a.note + '」→「' + b.note + '」');
+  var pa = a.pd || {}, pb = b.pd || {};
+  Object.keys(pb).forEach(function (n) { if (!pa[n]) d.push(n + ' 已給 ' + b.by); });
+  Object.keys(pa).forEach(function (n) { if (!pb[n]) d.push(n + ' 改回還沒給 ' + b.by); });
   return d.join('；');
 }
 
