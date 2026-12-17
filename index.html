@@ -99,6 +99,8 @@
   .chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:2px 16px}
   .chips.scroll::-webkit-scrollbar{display:none}
   .chip{appearance:none;flex:none;border:1px solid var(--rule);background:var(--card);border-radius:999px;padding:8px 13px;font-size:13.5px;cursor:pointer;line-height:1.2;touch-action:manipulation;white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;gap:2px}
+  .chip .av{vertical-align:0}
   .chip.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
 
   /* ---- list ---- */
@@ -243,6 +245,47 @@
   footer{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);text-align:center;padding:14px 0 0}
   @media (max-width:420px){ .title{font-size:24px} .n{font-size:24px} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+  /* ---- 粉圓體 Huninn（OFL，見 huninn-OFL.txt），只含頁面用到的字，缺字會退回系統字 ---- */
+  @font-face{font-family:"Huninn";src:url("huninn.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+  :root{
+    --sans:"Huninn",ui-rounded,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+    --mono:"Huninn",ui-rounded,ui-monospace,"SF Mono",Menlo,monospace;
+  }
+
+  /* ---- 嵌在胡志明行程網站裡（?embed=1）：換成西貢配色，標題列改成精簡卡片 ---- */
+  html.embed{
+    --paper:#F6F1E6;--panel:#FFFDF8;--ink:#1E2A26;--muted:#6E7A73;--rule:#DCD5C4;--line:rgba(220,213,196,.7);
+    --teal:#1E6A56;--teal-dk:#174F41;--teal-soft:rgba(30,106,86,.08);
+    --gold:#C9921F;--gold-ink:#8C6512;--gold-soft:rgba(201,146,31,.12);
+    --red:#C04A2B;--red-soft:rgba(192,74,43,.09);--ok:#3E7B4F;--glow:rgba(201,146,31,0);
+    --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%231E6A56' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M18 5 31 18 18 31 5 18Z'/%3E%3Ccircle cx='18' cy='18' r='3.2'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  html.embed body{background-size:100% 0,36px 36px;padding:0 0 calc(100px + env(safe-area-inset-bottom))}
+  html.embed .wrap{padding:0 14px}
+  html.embed header{padding:10px 0 12px}
+  html.embed .caret.one{display:none}
+  html.embed .eyebrow{font-size:12.5px;letter-spacing:.04em;text-transform:none;margin-bottom:8px}
+  html.embed .eyebrow > b,html.embed .eyebrow > span:not(.sync){display:none}
+  html.embed .hero{margin-top:0;border:1px solid rgba(201,146,31,.28);border-radius:14px;padding:2px 14px 8px;
+    background:linear-gradient(180deg,rgba(243,227,185,.6),rgba(243,227,185,.2))}
+  html.embed .title{color:var(--teal-dk);font-weight:900;font-size:24px;letter-spacing:.02em}
+  html.embed .caret{font-size:12.5px}
+  html.embed .lbl,html.embed .lsub,html.embed .sub{font-size:12.5px;letter-spacing:.04em;text-transform:none}
+  html.embed .n{color:var(--red);font-size:28px;font-weight:700;letter-spacing:-.01em}
+  html.embed nav{top:0;margin:0 0 14px;padding:4px;gap:4px;border:1px solid var(--rule);border-radius:999px;background:rgba(246,241,230,.92)}
+  html.embed nav button{border:0;margin:0;border-radius:999px;padding:9px 2px;font-family:var(--sans);font-size:15px;letter-spacing:.06em}
+  html.embed nav button[aria-selected="true"]{background:var(--teal);color:#fff}
+  html.embed .panel{border-radius:14px}
+  html.embed .panel > .head h2{color:var(--teal-dk);font-weight:900;font-size:17px}
+  html.embed .panel > .head .cnt,html.embed .dayh i,html.embed .kpi small{letter-spacing:.02em;font-size:12px}
+  html.embed .dayh{background:var(--gold-soft)}
+  html.embed .row .ic{background:#fff;border-color:var(--rule)}
+  html.embed .fab{background:var(--red);box-shadow:0 8px 22px rgba(192,74,43,.4);bottom:calc(18px + env(safe-area-inset-bottom))}
+  html.embed .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+  html.embed .btn,html.embed .chip{border-radius:999px}
+  html.embed .in{border-radius:12px}
+  html.embed footer{display:none}
 </style>
 </head>
 <body>
@@ -261,6 +304,9 @@
 
 <script>
 /* ================= 設定 ================= */
+/* 嵌在行程網站的 iframe 裡：換配色、不顯示加入主畫面教學 */
+const EMBED=/[?&]embed\b/.test(location.search) || (()=>{ try{ return window.top!==window.self }catch(e){ return true } })();
+if(EMBED) document.documentElement.classList.add('embed');
 const SKEY='travel-ledger:v1', AKEY='travel-ledger:auto-rates';
 const CURS=[['TWD','台幣','NT$'],['JPY','日圓','¥'],['VND','越南盾','₫'],['KRW','韓圜','₩'],['THB','泰銖','฿'],['USD','美元','US$'],['EUR','歐元','€'],
   ['HKD','港幣','HK$'],['CNY','人民幣','RMB '],['SGD','新加坡幣','S$'],['MYR','馬幣','RM '],['PHP','菲律賓披索','₱'],['IDR','印尼盾','Rp '],
@@ -341,7 +387,7 @@ function renderHead(){
   h.innerHTML='<div class="eyebrow"><b>TRAVEL LEDGER · 出國記帳</b><span>'+esc(rangeText(l))+'</span>'+
       (sh?'<span class="sync'+(sh.err?' bad':'')+'">👥 '+esc(syncText(l))+'</span>':'')+'</div>'+
     '<div class="hero"><div class="h1"><div class="lbl">帳本</div>'+
-      '<button class="ledger-btn" data-ledgers aria-label="切換帳本"><span class="title">'+esc(l.name)+'</span><span class="caret">切換</span></button>'+
+      '<button class="ledger-btn" data-ledgers aria-label="切換帳本"><span class="title">'+esc(l.name)+'</span><span class="caret'+(S.ledgers.length>1?'':' one')+'">切換</span></button>'+
       '<small class="lsub">'+esc(curNm(l.main))+'・'+list.length+' 筆</small></div>'+
     '<div class="h2"><div class="lbl">總花費</div><div class="n">'+fmtNT(t.sum)+'</div>'+
       '<div class="sub">今天 '+fmtNT(td.sum)+mine+(t.miss?'<br><b>'+t.miss+' 筆缺匯率</b>':'')+'</div></div></div>';
@@ -360,7 +406,7 @@ function backupBanner(){
   return '<div class="banner"><span>💾 '+(S.backupAt?'上次備份是 '+Math.floor((Date.now()-S.backupAt)/864e5)+' 天前':'還沒有備份過')+'，換手機或刪掉 App 資料就會不見。</span><button class="btn" data-export-json>現在備份</button></div>';
 }
 function installBanner(){
-  if(isStandalone() || S.ui.hideInstall) return '';
+  if(EMBED || isStandalone() || S.ui.hideInstall) return '';
   return '<div class="banner"><span>📲 建議先「加入主畫面」再記帳：瀏覽器和主畫面 App 的資料是分開的。</span><button class="btn" data-a2hs-open>怎麼加</button><button class="btn" data-hide-install>知道了</button></div>';
 }
 
@@ -427,6 +473,11 @@ function ledgerFields(p,l){
     field('結束日期（可不填）','<input id="'+p+'-end" class="in" type="date" value="'+esc(l.end||'')+'">')+'</div>';
 }
 function welcomeHTML(){
+  if(EMBED) return '<div class="panel"><div class="head"><h2>👥 加入旅伴的共用帳本</h2></div><div class="form-in">'+
+    '<ol class="steps"><li>到 LINE 群組，長按旅伴傳的<b>邀請連結</b> →「複製」</li><li>回到這裡按「貼上邀請連結」</li><li>選你的名字和頭貼，之後就不用再選</li></ol>'+
+    '<div class="acts" style="margin-top:14px"><button class="btn primary" data-join-clip>📋 貼上邀請連結</button><button class="btn" data-join-open>手動貼上</button></div></div></div>'+
+    '<div class="panel"><div class="head"><h2>或自己建立一本帳本</h2></div><div class="form-in">'+ledgerFields('w')+
+    '<div class="acts" style="margin-top:4px"><button class="btn" data-create-ledger="w">建立帳本</button></div></div></div>';
   return installBanner()+'<div class="panel"><div class="head"><h2>建立第一本帳本</h2></div><div class="form-in">'+ledgerFields('w')+
     '<div class="acts" style="margin-top:4px"><button class="btn primary" data-create-ledger="w">建立帳本</button></div></div></div>'+
     '<div class="panel"><div class="note"><p>每趟旅程開一本帳本，例如「京阪之旅」用日圓、「胡志明之旅」用越南盾。</p><p>記帳資料<b>只存在這支手機</b>，不會上傳到任何地方。</p></div></div>'+
@@ -913,6 +964,13 @@ function joinPasteSheet(){
   openSheet('<div class="sh-t">加入旅伴的帳本</div>'+field('邀請連結','<textarea id="j-link" class="in" rows="3" placeholder="https://alanchiangg.github.io/travel-ledger/#join=…" autocapitalize="off" spellcheck="false"></textarea>'),
     '<button class="btn" data-close>取消</button><button class="btn primary" data-join-paste>下一步</button>');
 }
+async function joinFromClipboard(){
+  let t='';
+  try{ t=await navigator.clipboard.readText() }catch(e){}
+  const j=readJoin(t);
+  if(j){ startJoin(j); return }
+  joinPasteSheet(); toast(t?'剪貼簿裡不是邀請連結，請貼上完整的連結':'請把邀請連結貼在這裡');
+}
 let JOIN=null;
 async function startJoin(j){
   const have=S.ledgers.find(l=>SH(l) && SH(l).url===j.u);
@@ -931,7 +989,7 @@ function renderJoin(){
   const sug=S.ui.myName&&ms.some(p=>p.n===S.ui.myName)?S.ui.myName:'';
   const sel=ms.find(p=>p.n===sug);
   openSheet('<div class="sh-t">加入「'+esc(m.name||JOIN.j.n||'共用帳本')+'」</div>'+
-    (isStandalone()?'':'<div class="banner" style="margin-bottom:14px"><span>📲 打算加入主畫面的話，先加入主畫面，再從主畫面 App 的「設定 → 加入旅伴的帳本」貼上這個連結，兩邊的資料是分開的。</span></div>')+
+    (isStandalone()||EMBED?'':'<div class="banner" style="margin-bottom:14px"><span>📲 打算加入主畫面的話，先加入主畫面，再從主畫面 App 的「設定 → 加入旅伴的帳本」貼上這個連結，兩邊的資料是分開的。</span></div>')+
     field('你是誰？（選一次就會記住）','<div class="chips">'+ms.map(p=>'<button type="button" class="chip'+(p.n===sug?' on':'')+'" data-pick="jme" data-v="'+esc(p.n)+'" data-a="'+esc(p.a||'')+'">'+esc(p.a||'🙂')+' '+esc(p.n)+'</button>').join('')+'</div>'+
       '<input id="j-new" class="in" style="margin-top:9px" maxlength="20" placeholder="名單上沒有你？輸入名字" autocomplete="off">')+
     field('選一個頭貼',avGrid(sel&&sel.a||S.ui.myAv||'')),
@@ -1120,6 +1178,7 @@ document.addEventListener('click',e=>{
   if(T('[data-my-av]')){ myAvSheet(); return }
   if(T('[data-av-save]')){ saveMyAv(); return }
   if(T('[data-join-open]')){ joinPasteSheet(); return }
+  if(T('[data-join-clip]')){ joinFromClipboard(); return }
   if(T('[data-join-paste]')){ const j=readJoin(val('j-link')); if(!j){ toast('這不是邀請連結，請貼上完整的連結'); return } startJoin(j); return }
   if(T('[data-join-go]')){ joinGo(); return }
   if(T('[data-zeros]')){ const a=document.getElementById('f-amt'); a.value=(a.value||'')+'000'; updatePreview(); a.focus(); return }
@@ -1179,6 +1238,6 @@ if(typeof navigator!=='undefined' && 'serviceWorker' in navigator && location.pr
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script src="a2hs.js" defer></script>
+<script>if(!EMBED){ const s=document.createElement('script'); s.src='a2hs.js'; document.body.appendChild(s) }</script>
 </body>
 </html>
