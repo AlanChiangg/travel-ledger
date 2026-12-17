@@ -155,7 +155,6 @@
   .two .in{min-width:0;font-size:15px;padding:11px 9px}
   .amtbox{display:flex;gap:8px;align-items:stretch}
   .in.big{font:600 30px var(--mono);letter-spacing:-.02em;padding:10px 14px;min-height:62px}
-  .z{appearance:none;flex:none;width:70px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);font:600 15px var(--mono);cursor:pointer}
   .preview{font-family:var(--mono);font-size:13px;color:var(--teal);margin:10px 0 14px;min-height:18px}
   .preview small{color:var(--muted);margin-left:6px}
   .preview .miss{color:var(--red)}
@@ -419,6 +418,18 @@ function dayNo(l,d){
   const n=dayDiff(l.start,d)+1, last=l.end?dayDiff(l.start,l.end)+1:99;
   return n>=1&&n<=last?'<i>DAY '+n+'</i>':'';
 }
+/* 金額千分位：輸入時自動加逗號（10,000），游標留在原本的數字後面 */
+function grp(n){ const [a,b]=String(n).split('.'); return a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b!=null?'.'+b:'') }
+function groupInput(el){
+  const v=el.value, pos=el.selectionStart==null?v.length:el.selectionStart;
+  const before=v.slice(0,pos).replace(/[^\d.]/g,'').length;
+  let t=v.replace(/[^\d.]/g,''); const i=t.indexOf('.'); if(i>=0) t=t.slice(0,i+1)+t.slice(i+1).replace(/\./g,'');
+  const parts=t.split('.'); parts[0]=parts[0].replace(/^0+(?=\d)/,'');
+  const out=grp(parts[0])+(parts.length>1?'.'+parts[1]:'');
+  if(out===v) return;
+  el.value=out; let n=0,p=0; while(p<out.length && n<before){ if(/[\d.]/.test(out[p])) n++; p++ }
+  try{ if(document.activeElement===el) el.setSelectionRange(p,p) }catch(e){}
+}
 function parseAmt(s){ s=String(s).replace(/[,\s]/g,''); return /^\d*\.?\d+$/.test(s)?parseFloat(s):NaN }
 
 /* ================= 畫面 ================= */
@@ -616,8 +627,7 @@ function entryForm(e){
   return '<div class="form" data-id="'+(e?esc(e.id):'')+'"><div class="sh-t">'+(e?'修改這筆':'新增一筆')+'</div>'+
     (e&&e.cb?'<div class="meta-line">'+avOf(l,e.cb)+' '+esc(e.cb)+' 新增於 '+esc(stamp(e.ct))+(e.ub&&e.ut&&e.ut!==e.ct?'<br>'+avOf(l,e.ub)+' '+esc(e.ub)+' 最後修改於 '+esc(stamp(e.ut)):'')+'</div>':'')+
     (e&&SH(l)&&owes(e).length?field('誰已經給 '+e.by+' 了？（點一下切換）','<div class="pdlist">'+pdRows(e,l)+'</div>'):'')+
-    '<div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':v.amt)+'" autocomplete="off" aria-label="金額">'+
-    '<button type="button" class="z" data-zeros aria-label="補三個零">000</button></div>'+
+    '<div class="amtbox"><input id="f-amt" class="in big" inputmode="decimal" placeholder="0" value="'+(v.amt===''?'':grp(v.amt))+'" autocomplete="off" aria-label="金額"></div>'+
     '<div class="preview" id="f-prev"></div>'+
     field('幣別','<div class="chips" id="f-curs">'+quick.map(c=>chip('cur',c,curNm(c),c===v.cur)).join('')+'</div>'+curSelect('f-cur',v.cur,'more'))+
     field('項目','<input id="f-name" class="in" maxlength="40" placeholder="例如：一蘭拉麵" value="'+esc(v.name)+'" autocomplete="off">')+who+
@@ -643,7 +653,7 @@ function updatePreview(){
   const r=rateOf(l,c)||AUTO.r[c]||0;
   if(!r){ el.innerHTML='<span class="miss">還沒有'+esc(curNm(c))+'的匯率，連網後會自動補上</span>'; return }
   el.innerHTML=(a>0?(a*r<1?'≈ 不到 NT$1':'≈ '+fmtNT(a*r)):'')+'<small>'+(r<0.05?'1 台幣 = '+nf(1/r,0)+' '+esc(curNm(c)):'1 '+esc(curNm(c))+' = '+fmtRate(r)+' 台幣')+'</small>'+
-    (a>0 && a*r<1 && (c==='VND'||c==='IDR')?'<br><span class="miss">越南盾通常是千位以上，要記 100,000 就按右邊的「000」</span>':'');
+    (a>0 && a*r<1 && (c==='VND'||c==='IDR')?'<br><span class="miss">越南盾通常是千位以上，是不是少打了 000？</span>':'');
 }
 function saveEntry(){
   const l=L(), form=document.querySelector('.form'), id=form.dataset.id;
@@ -918,7 +928,7 @@ function splitHTML(l,sp){
     h+='<div class="chips">'+names.map(n=>'<button type="button" class="chip'+(w.has(n)?' on':'')+'" data-spw="'+esc(n)+'">'+avOf(l,n)+' '+esc(n)+'</button>').join('')+'</div>';
   }else{
     const a=sp.a||{}, names=ms.map(p=>p.n).concat(Object.keys(a).filter(n=>!ms.some(p=>p.n===n)));
-    h+=names.map(n=>'<div class="sp-row"><span>'+whoH(l,n)+'</span><input class="in" inputmode="decimal" data-spa="'+esc(n)+'" value="'+(a[n]!=null?a[n]:'')+'" placeholder="0" aria-label="'+esc(n)+'分攤金額"></div>').join('');
+    h+=names.map(n=>'<div class="sp-row"><span>'+whoH(l,n)+'</span><input class="in" inputmode="decimal" data-spa="'+esc(n)+'" value="'+(a[n]!=null?grp(a[n]):'')+'" placeholder="0" aria-label="'+esc(n)+'分攤金額"></div>').join('');
   }
   return h+'<div class="preview" id="f-each" style="margin-bottom:0"></div>';
 }
@@ -1358,7 +1368,6 @@ document.addEventListener('click',e=>{
   if(T('[data-join-go]')){ joinGo(); return }
   if(T('[data-copy-join]')){ if(!JOIN) return; const t=joinLink(JOIN.j);
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製，打開行程 App →「一起記帳」→「貼上邀請連結」'),()=>toast('複製失敗，請長按網址列複製')); return }
-  if(T('[data-zeros]')){ const a=document.getElementById('f-amt'); a.value=(a.value||'')+'000'; updatePreview(); a.focus(); return }
   if(T('[data-save]')){ saveEntry(); return }
   if(x=T('[data-del]')){ delEntry(x.dataset.del); return }
   if(T('[data-ledgers]')){ ledgerSheet(); return }
@@ -1381,7 +1390,7 @@ document.addEventListener('click',e=>{
   if(T('[data-hide-install]')){ S.ui.hideInstall=1; persist(false); render(); return }
   if(T('[data-close]') || e.target.id==='sheet') closeSheet();
 });
-document.addEventListener('input',e=>{ if(e.target.id==='f-amt') updatePreview(); else if(e.target.dataset && e.target.dataset.spa!=null) updateEach(); else if(e.target.id==='j-new') document.querySelectorAll('[data-pick="jme"]').forEach(c=>c.classList.remove('on')) });
+document.addEventListener('input',e=>{ if(e.target.id==='f-amt'){ groupInput(e.target); updatePreview() } else if(e.target.dataset && e.target.dataset.spa!=null){ groupInput(e.target); updateEach() } else if(e.target.id==='j-new') document.querySelectorAll('[data-pick="jme"]').forEach(c=>c.classList.remove('on')) });
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='f-cur'){
